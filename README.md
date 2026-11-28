@@ -105,6 +105,18 @@ Todo `data/` está fuera de git.
 
 El diseño técnico completo está en [`docs/designs/bookmark-search.md`](docs/designs/bookmark-search.md).
 
+## Página del proyecto
+
+`site/` es una página estática (HTML y CSS, sin JavaScript) para Cloudflare Pages. No incluye la app: la app corre en la computadora de cada persona.
+
+Para publicarla, en el panel de Cloudflare: Workers & Pages → Create → Pages → conectá este repo de GitHub, con framework preset **None**, build command vacío y build output directory **`site`**. `site/_headers` agrega la Content-Security-Policy y otros headers de seguridad.
+
+Para verla localmente:
+
+```powershell
+python -m http.server 4400 --bind 127.0.0.1 --directory site
+```
+
 ## Licencia
 
 [MIT](LICENSE).
