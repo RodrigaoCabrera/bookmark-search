@@ -1,0 +1,353 @@
+{
+  "data": {
+    "data": {
+      "searchDashClustersByAll": {
+        "metadata": {
+          "totalResultCount": 5,
+          "paginationToken": "dXJuOmxpOmFjdGl2aXR5Ojc0ODI3ODIwMzQ0MzcxOTk2MzgtMTc4NDA1NzU0NDY2OQ==",
+          "$type": "com.linkedin.voyager.dash.search.SearchClusterCollectionMetadata"
+        },
+        "paging": {
+          "count": 10,
+          "start": 20,
+          "total": 5
+        },
+        "elements": [
+          {
+            "items": [
+              {
+                "item": {
+                  "*entityResult": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7516901498560037075,SEARCH_SRP,DEFAULT)"
+                }
+              },
+              {
+                "item": {
+                  "*entityResult": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7526646114116267375,SEARCH_SRP,DEFAULT)"
+                }
+              },
+              {
+                "item": {
+                  "*entityResult": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7491103088113682473,SEARCH_SRP,DEFAULT)"
+                }
+              },
+              {
+                "item": {
+                  "*entityResult": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7516591866536660516,SEARCH_SRP,DEFAULT)"
+                }
+              },
+              {
+                "item": {
+                  "*entityResult": "urn:li:fsd_entityResultViewModel:(urn:li:article:8093917833078894184,SEARCH_SRP,DEFAULT)"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "message": "partial error kept as LinkedIn sends it on every page"
+      }
+    ]
+  },
+  "included": [
+    {
+      "$type": "com.linkedin.voyager.dash.search.EntityResultViewModel",
+      "entityUrn": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7516901498560037075,SEARCH_SRP,DEFAULT)",
+      "trackingUrn": "urn:li:activity:7516901498560037075",
+      "template": "CONTENT_B",
+      "title": {
+        "textDirection": "FIRST_STRONG",
+        "text": "Autor 1",
+        "accessibilityText": "Ver el perfil de Autor 1",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "summary": {
+        "textDirection": "USER_LOCALE",
+        "text": "He creado 3 plugins para mejorar Claude Code.",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "secondarySubtitle": {
+        "textDirection": "USER_LOCALE",
+        "text": "1 mes •  ",
+        "accessibilityText": "1 mes visible para todos",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "entityEmbeddedObject": {
+        "image": {
+          "attributes": [
+            {
+              "scalingType": "ASPECT_FILL",
+              "detailData": {
+                "vectorImage": {
+                  "isStandardDynamicRangeEnforced": false,
+                  "artifacts": [
+                    {
+                      "width": 1280,
+                      "fileIdentifyingUrlPathSegment": "https://dms.licdn.com/playlist/vid/v2/D4EE6C87C2272FD98DE/thumbnail-scale_720_1280/B4EaFFmEENHYAA-/0/1792168969732",
+                      "expiresAt": 1796050800000,
+                      "height": 720,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    }
+                  ],
+                  "rootUrl": "",
+                  "$type": "com.linkedin.common.VectorImage"
+                }
+              },
+              "tapTargets": [],
+              "$type": "com.linkedin.voyager.dash.common.image.ImageAttribute"
+            }
+          ],
+          "editableAccessibilityText": false,
+          "accessibilityText": "Vista previa de la imagen",
+          "$type": "com.linkedin.voyager.dash.common.image.ImageViewModel"
+        },
+        "primaryActions": [],
+        "showPlayButton": true,
+        "title": {
+          "textDirection": "USER_LOCALE",
+          "text": "",
+          "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+        },
+        "renderStyle": "DEFAULT_CONTENT",
+        "$type": "com.linkedin.voyager.dash.search.EntityEmbeddedObject"
+      },
+      "navigationUrl": "https://www.linkedin.com/feed/update/urn:li:activity:7516901498560037075"
+    },
+    {
+      "$type": "com.linkedin.voyager.dash.search.EntityResultViewModel",
+      "entityUrn": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7526646114116267375,SEARCH_SRP,DEFAULT)",
+      "trackingUrn": "urn:li:activity:7526646114116267375",
+      "template": "CONTENT_A",
+      "title": {
+        "textDirection": "FIRST_STRONG",
+        "text": "Autor 1",
+        "accessibilityText": "Ver el perfil de Autor 1",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "summary": {
+        "textDirection": "USER_LOCALE",
+        "text": "Texto de ejemplo 593dc7 para los tests. #fixture",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "secondarySubtitle": {
+        "textDirection": "USER_LOCALE",
+        "text": "1 semana •  ",
+        "accessibilityText": "1 semana visible para todos",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "entityEmbeddedObject": {
+        "image": {
+          "attributes": [
+            {
+              "scalingType": "ASPECT_FILL",
+              "detailData": {
+                "vectorImage": {
+                  "digitalmediaAsset": "urn:li:digitalmediaAsset:D4EB0A6CA4AE6BE5E8A",
+                  "isStandardDynamicRangeEnforced": false,
+                  "artifacts": [
+                    {
+                      "width": 480,
+                      "fileIdentifyingUrlPathSegment": "480/B4EaHQEvR1HMAQ-/0/1794492266293",
+                      "expiresAt": 1796050800000,
+                      "height": 305,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 800,
+                      "fileIdentifyingUrlPathSegment": "800/B4EaHQEvR1HMAo-/0/1794492266293",
+                      "expiresAt": 1796050800000,
+                      "height": 509,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 160,
+                      "fileIdentifyingUrlPathSegment": "160/B4EaHQEvR1HMAU-/0/1794492266294",
+                      "expiresAt": 1796050800000,
+                      "height": 102,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 20,
+                      "fileIdentifyingUrlPathSegment": "20/B4EaHQEvR1HMAk-/0/1794492266293",
+                      "expiresAt": 1796050800000,
+                      "height": 13,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 1280,
+                      "fileIdentifyingUrlPathSegment": "1280/B4EaHQEvR1HMAc-/0/1794492266294",
+                      "expiresAt": 1796050800000,
+                      "height": 814,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    }
+                  ],
+                  "rootUrl": "https://media.licdn.com/dms/image/v2/D4EB0A6CA4AE6BE5E8A/image-shrink_",
+                  "$type": "com.linkedin.common.VectorImage"
+                }
+              },
+              "tapTargets": [],
+              "$type": "com.linkedin.voyager.dash.common.image.ImageAttribute"
+            }
+          ],
+          "editableAccessibilityText": false,
+          "accessibilityText": "Captura de una página de GitHub en tema oscuro del repositorio aws/aws-emulator. Se lee que es un emulador local de las API de AWS y aparecen el título AWS Emulator, la sección With an AI coding agent y un comando de terminal.",
+          "$type": "com.linkedin.voyager.dash.common.image.ImageViewModel"
+        },
+        "primaryActions": [],
+        "showPlayButton": false,
+        "renderStyle": "DEFAULT_CONTENT",
+        "$type": "com.linkedin.voyager.dash.search.EntityEmbeddedObject"
+      },
+      "navigationUrl": "https://www.linkedin.com/feed/update/urn:li:activity:7526646114116267375"
+    },
+    {
+      "$type": "com.linkedin.voyager.dash.search.EntityResultViewModel",
+      "entityUrn": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7491103088113682473,SEARCH_SRP,DEFAULT)",
+      "trackingUrn": "urn:li:activity:7491103088113682473",
+      "template": "CONTENT_B",
+      "title": {
+        "textDirection": "FIRST_STRONG",
+        "text": "Autor 2",
+        "accessibilityText": "Ver el perfil de Autor 2",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "summary": {
+        "textDirection": "USER_LOCALE",
+        "text": "Texto de ejemplo 9c6870 para los tests. #fixture",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "secondarySubtitle": {
+        "textDirection": "USER_LOCALE",
+        "text": "3 meses •  ",
+        "accessibilityText": "3 meses visible para todos",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "entityEmbeddedObject": {
+        "image": {
+          "attributes": [
+            {
+              "scalingType": "ASPECT_FILL",
+              "detailData": {
+                "vectorImage": {
+                  "isStandardDynamicRangeEnforced": false,
+                  "artifacts": [
+                    {
+                      "width": 480,
+                      "fileIdentifyingUrlPathSegment": "480/B4EaH5YbayJUAc-/0/1795185293289",
+                      "expiresAt": 1796050800000,
+                      "height": 240,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 160,
+                      "fileIdentifyingUrlPathSegment": "160/B4EaH5YbayJUAY-/0/1795185293290",
+                      "expiresAt": 1796050800000,
+                      "height": 80,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 800,
+                      "fileIdentifyingUrlPathSegment": "800/B4EaH5YbayJUAg-/0/1795185293289",
+                      "expiresAt": 1796050800000,
+                      "height": 400,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    },
+                    {
+                      "width": 1200,
+                      "fileIdentifyingUrlPathSegment": "1280_800/B4EaH5YbayJUAo-/0/1795185293290",
+                      "expiresAt": 1796050800000,
+                      "height": 600,
+                      "$type": "com.linkedin.common.VectorArtifact"
+                    }
+                  ],
+                  "rootUrl": "https://media.licdn.com/dms/image/sync/v2/D4EF384A5C66209B7BF/articleshare-shrink_",
+                  "$type": "com.linkedin.common.VectorImage"
+                }
+              },
+              "tapTargets": [],
+              "$type": "com.linkedin.voyager.dash.common.image.ImageAttribute"
+            }
+          ],
+          "editableAccessibilityText": false,
+          "accessibilityText": "Vista previa de la imagen",
+          "$type": "com.linkedin.voyager.dash.common.image.ImageViewModel"
+        },
+        "primaryActions": [],
+        "showPlayButton": false,
+        "title": {
+          "textDirection": "FIRST_STRONG",
+          "text": "GitHub - cloudflare/cloudflare-os: Agent workspace built on Cloudflare Workers for creating documents, building apps, and running agents with your company’s context and systems.",
+          "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+        },
+        "renderStyle": "DEFAULT_CONTENT",
+        "$type": "com.linkedin.voyager.dash.search.EntityEmbeddedObject",
+        "primarySubtitle": {
+          "textDirection": "USER_LOCALE",
+          "text": "github.com",
+          "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+        }
+      },
+      "navigationUrl": "https://www.linkedin.com/feed/update/urn:li:activity:7491103088113682473"
+    },
+    {
+      "$type": "com.linkedin.voyager.dash.search.EntityResultViewModel",
+      "entityUrn": "urn:li:fsd_entityResultViewModel:(urn:li:activity:7516591866536660516,SEARCH_SRP,DEFAULT)",
+      "trackingUrn": "urn:li:activity:7516591866536660516",
+      "template": "CONTENT_A",
+      "title": {
+        "textDirection": "FIRST_STRONG",
+        "text": "Autor 3",
+        "accessibilityText": "Ver el perfil de Autor 3",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "summary": {
+        "textDirection": "USER_LOCALE",
+        "text": "Texto de ejemplo b159ec para los tests. #fixture",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "secondarySubtitle": {
+        "textDirection": "USER_LOCALE",
+        "text": "1 mes •  ",
+        "accessibilityText": "1 mes visible para todos",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "entityEmbeddedObject": {
+        "primaryActions": [],
+        "showPlayButton": false,
+        "renderStyle": "DEFAULT_CONTENT",
+        "$type": "com.linkedin.voyager.dash.search.EntityEmbeddedObject"
+      },
+      "navigationUrl": "https://www.linkedin.com/feed/update/urn:li:activity:7516591866536660516"
+    },
+    {
+      "$type": "com.linkedin.voyager.dash.search.EntityResultViewModel",
+      "entityUrn": "urn:li:fsd_entityResultViewModel:(urn:li:article:8093917833078894184,SEARCH_SRP,DEFAULT)",
+      "trackingUrn": "urn:li:article:8093917833078894184",
+      "template": "CONTENT_B",
+      "secondarySubtitle": {
+        "textDirection": "USER_LOCALE",
+        "text": "Enlace guardado",
+        "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+      },
+      "entityEmbeddedObject": {
+        "primaryActions": [],
+        "showPlayButton": false,
+        "title": {
+          "textDirection": "FIRST_STRONG",
+          "text": "Full stack open",
+          "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+        },
+        "renderStyle": "DEFAULT_CONTENT",
+        "$type": "com.linkedin.voyager.dash.search.EntityEmbeddedObject",
+        "primarySubtitle": {
+          "textDirection": "USER_LOCALE",
+          "text": "fullstackopen.com",
+          "$type": "com.linkedin.voyager.dash.common.text.TextViewModel"
+        }
+      },
+      "navigationUrl": "https://www.linkedin.com/feed/update/urn:li:article:8093917833078894184"
+    }
+  ]
+}

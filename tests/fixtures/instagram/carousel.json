@@ -1,0 +1,148 @@
+{
+  "media": {
+    "code": "Fxe36aae43b",
+    "pk": 1127268140458747500,
+    "id": "1802043787898210892_73028106092",
+    "media_type": 8,
+    "product_type": "carousel_container",
+    "taken_at": 1794405937,
+    "caption": {
+      "text": "Texto de ejemplo 0caa5d para los tests. #fixture"
+    },
+    "user": {
+      "pk": 73028106092,
+      "username": "autor_1",
+      "full_name": "Autor 1"
+    },
+    "image_versions2": {
+      "candidates": [
+        {
+          "width": 1440,
+          "height": 1920,
+          "url": "https://scontent.cdninstagram.com/v/fixture/cd64160f4589.jpg"
+        },
+        {
+          "width": 1080,
+          "height": 1440,
+          "url": "https://scontent.cdninstagram.com/v/fixture/dfe6867a4bd5.jpg"
+        },
+        {
+          "width": 720,
+          "height": 960,
+          "url": "https://scontent.cdninstagram.com/v/fixture/ec591393fabd.jpg"
+        },
+        {
+          "width": 640,
+          "height": 853,
+          "url": "https://scontent.cdninstagram.com/v/fixture/4eb0c83a6ac9.jpg"
+        },
+        {
+          "width": 480,
+          "height": 640,
+          "url": "https://scontent.cdninstagram.com/v/fixture/02cefc4a5176.jpg"
+        },
+        {
+          "width": 320,
+          "height": 427,
+          "url": "https://scontent.cdninstagram.com/v/fixture/8de591d11031.jpg"
+        },
+        {
+          "width": 240,
+          "height": 320,
+          "url": "https://scontent.cdninstagram.com/v/fixture/5528c913ac41.jpg"
+        },
+        {
+          "width": 1080,
+          "height": 1080,
+          "url": "https://scontent.cdninstagram.com/v/fixture/d1ee90fe9585.jpg"
+        },
+        {
+          "width": 750,
+          "height": 750,
+          "url": "https://scontent.cdninstagram.com/v/fixture/1067e3f44889.jpg"
+        },
+        {
+          "width": 640,
+          "height": 640,
+          "url": "https://scontent.cdninstagram.com/v/fixture/4e602a4b35b7.jpg"
+        },
+        {
+          "width": 480,
+          "height": 480,
+          "url": "https://scontent.cdninstagram.com/v/fixture/5b24ee6c173f.jpg"
+        },
+        {
+          "width": 320,
+          "height": 320,
+          "url": "https://scontent.cdninstagram.com/v/fixture/adad93511ef3.jpg"
+        },
+        {
+          "width": 240,
+          "height": 240,
+          "url": "https://scontent.cdninstagram.com/v/fixture/8feeab746bd9.jpg"
+        },
+        {
+          "width": 150,
+          "height": 150,
+          "url": "https://scontent.cdninstagram.com/v/fixture/03d8a05ffe31.jpg"
+        }
+      ]
+    },
+    "carousel_media": [
+      {
+        "media_type": 1,
+        "accessibility_caption": "Photo by Autor 1 on November 11, 2026. May be an image of screen, poster, magazine and text.",
+        "image_versions2": {
+          "candidates": [
+            {
+              "width": 1440,
+              "height": 1920,
+              "url": "https://scontent.cdninstagram.com/v/fixture/84b3949d7cb9.jpg"
+            },
+            {
+              "width": 1080,
+              "height": 1440,
+              "url": "https://scontent.cdninstagram.com/v/fixture/0ea503da8fa8.jpg"
+            }
+          ]
+        }
+      },
+      {
+        "media_type": 1,
+        "accessibility_caption": "Photo by Autor 1 on November 11, 2026. May be a cartoon of screen, tablet and text.",
+        "image_versions2": {
+          "candidates": [
+            {
+              "width": 1440,
+              "height": 1920,
+              "url": "https://scontent.cdninstagram.com/v/fixture/d4efb11560bd.jpg"
+            },
+            {
+              "width": 1080,
+              "height": 1440,
+              "url": "https://scontent.cdninstagram.com/v/fixture/e07549fee85a.jpg"
+            }
+          ]
+        }
+      },
+      {
+        "media_type": 1,
+        "accessibility_caption": "Photo by Autor 1 on November 11, 2026. May be a graphic of screen, poster, videogame controller, crossword puzzle and text.",
+        "image_versions2": {
+          "candidates": [
+            {
+              "width": 1440,
+              "height": 1920,
+              "url": "https://scontent.cdninstagram.com/v/fixture/32593d9ec026.jpg"
+            },
+            {
+              "width": 1080,
+              "height": 1440,
+              "url": "https://scontent.cdninstagram.com/v/fixture/5afaf377ebd3.jpg"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

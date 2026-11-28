@@ -1,0 +1,82 @@
+{
+  "media": {
+    "code": "Fx4b53d15b5",
+    "pk": 1786243901983414300,
+    "id": "1995297488937265396_51224814899",
+    "media_type": 2,
+    "product_type": "clips",
+    "taken_at": 1794479522,
+    "caption": {
+      "text": "Texto de ejemplo 8815f7 para los tests. #fixture"
+    },
+    "user": {
+      "pk": 51224814899,
+      "username": "autor_5",
+      "full_name": "Autor 5"
+    },
+    "image_versions2": {
+      "candidates": [
+        {
+          "width": 720,
+          "height": 1280,
+          "url": "https://scontent.cdninstagram.com/v/fixture/94f80c959e01.jpg"
+        },
+        {
+          "width": 640,
+          "height": 1138,
+          "url": "https://scontent.cdninstagram.com/v/fixture/a1b210513cf7.jpg"
+        },
+        {
+          "width": 480,
+          "height": 853,
+          "url": "https://scontent.cdninstagram.com/v/fixture/6c8c4c215fe2.jpg"
+        },
+        {
+          "width": 320,
+          "height": 569,
+          "url": "https://scontent.cdninstagram.com/v/fixture/90c383657425.jpg"
+        },
+        {
+          "width": 240,
+          "height": 427,
+          "url": "https://scontent.cdninstagram.com/v/fixture/145be8ca77f9.jpg"
+        },
+        {
+          "width": 720,
+          "height": 720,
+          "url": "https://scontent.cdninstagram.com/v/fixture/b3adc41e8d0d.jpg"
+        },
+        {
+          "width": 720,
+          "height": 720,
+          "url": "https://scontent.cdninstagram.com/v/fixture/b3adc41e8d0d.jpg"
+        },
+        {
+          "width": 640,
+          "height": 640,
+          "url": "https://scontent.cdninstagram.com/v/fixture/0e5d04dfaf2e.jpg"
+        },
+        {
+          "width": 480,
+          "height": 480,
+          "url": "https://scontent.cdninstagram.com/v/fixture/f8c025a891b6.jpg"
+        },
+        {
+          "width": 320,
+          "height": 320,
+          "url": "https://scontent.cdninstagram.com/v/fixture/ada262b532a4.jpg"
+        },
+        {
+          "width": 240,
+          "height": 240,
+          "url": "https://scontent.cdninstagram.com/v/fixture/6ac51336c657.jpg"
+        },
+        {
+          "width": 150,
+          "height": 150,
+          "url": "https://scontent.cdninstagram.com/v/fixture/c3456a66e573.jpg"
+        }
+      ]
+    }
+  }
+}

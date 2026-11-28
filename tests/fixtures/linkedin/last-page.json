@@ -1,0 +1,21 @@
+{
+  "data": {
+    "data": {
+      "searchDashClustersByAll": {
+        "metadata": {
+          "totalResultCount": 0,
+          "paginationToken": ""
+        },
+        "paging": {
+          "count": 10,
+          "start": 1180,
+          "total": 0,
+          "$type": "com.linkedin.restli.common.CollectionMetadata"
+        },
+        "elements": []
+      }
+    },
+    "errors": []
+  },
+  "included": []
+}

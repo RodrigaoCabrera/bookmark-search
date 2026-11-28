@@ -1,0 +1,80 @@
+---
+import type { SearchResultDto } from '../domain/post.ts';
+import OriginIcon from './OriginIcon.astro';
+import PostCard from './PostCard.astro';
+
+type Props = { results: SearchResultDto[]; hasMore: boolean };
+const { results, hasMore } = Astro.props;
+---
+<section class="results" aria-labelledby="results-title">
+  <div class="meta">
+    <h2 id="results-title" class="title" hidden={results.length === 0}>Guardados más recientes</h2>
+    <p class="legend" id="legend" hidden>
+      <span class="item"><OriginIcon origin="keyword" /> palabra</span>
+      <span class="item"><OriginIcon origin="semantic" /> significado</span>
+      <span class="item"><OriginIcon origin="both" /> los dos</span>
+    </p>
+  </div>
+
+  <p class="notice" id="semantic-off" role="status" hidden>
+    <OriginIcon origin="semantic" />
+    Búsqueda por significado no disponible: Ollama no responde, así que estos resultados son solo por palabra. Si Ollama está cerrado, abrí la app; si recién arrancó, la próxima búsqueda ya lo usa.
+  </p>
+
+  <div class="grid" id="grid">
+    {results.map((post) => <PostCard post={post} />)}
+  </div>
+
+  <div class="state" id="empty" hidden={results.length > 0}>
+    <p class="state-title" id="empty-title">No hay guardados con estos filtros</p>
+    <p class="state-hint">Probá con otras palabras o describí de qué trataba el post. Si filtraste por tipo o autor, sacá el filtro.</p>
+  </div>
+  <div class="state" id="error" role="alert" hidden>
+    <p class="state-title">No se pudo buscar. Probá de nuevo.</p>
+    <p class="state-hint">Si sigue fallando, revisá que el servidor esté corriendo.</p>
+  </div>
+
+  <div class="more">
+    <button type="button" id="more" hidden={!hasMore}>Ver más</button>
+  </div>
+
+  <template id="card-template"><PostCard /></template>
+</section>
+
+<style>
+  .results { padding: 1.75rem 3.5rem 4rem; max-width: 100rem; margin: 0 auto; }
+  .meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; margin-bottom: 1.25rem; }
+  .title { margin: 0; font-size: 1.125rem; font-weight: 750; letter-spacing: -0.01em; }
+  .legend { display: flex; align-items: center; gap: 1.25rem; margin: 0; font-size: 0.875rem; color: var(--ink-3); }
+  .legend .item { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .legend :global(.glyph) { box-shadow: 0 0 0 2px var(--ground); }
+
+  .notice {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin: 0 0 1.25rem; padding: 0.75rem 1rem;
+    background: var(--surface); border-radius: var(--radius-sm);
+    font-size: 0.9375rem; color: var(--ink-2);
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 1.25rem; }
+
+  .state { padding: 4rem 1rem; text-align: center; }
+  .state-title { margin: 0 0 0.5rem; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  .state-hint { margin: 0 auto; max-width: 34rem; color: var(--ink-3); }
+
+  .more { display: flex; justify-content: center; margin-top: 2rem; }
+  .more button {
+    height: 3rem; padding: 0 2rem; border: 0; border-radius: 999px;
+    background: var(--band); color: var(--band-ink);
+    font-weight: 700; cursor: pointer;
+    transition: transform 100ms ease-out, background-color 150ms ease-out;
+  }
+  .more button:hover { background: var(--band-raised); }
+  .more button:active { transform: scale(0.97); }
+  .more button:disabled { opacity: 0.6; cursor: progress; }
+
+  @media (max-width: 640px) {
+    .results { padding: 1.25rem 1rem 3rem; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.75rem; }
+  }
+</style>

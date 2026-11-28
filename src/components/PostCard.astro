@@ -1,0 +1,100 @@
+---
+import type { SearchResultDto } from '../domain/post.ts';
+
+// Without a post it renders the empty shell used by ResultsGrid's <template>.
+type Props = { post?: SearchResultDto };
+const { post } = Astro.props;
+
+const TYPE_LETTER = { video: 'V', carousel: 'C', image: 'I', text: 'T' } as const;
+const TYPE_LABEL = { video: 'video', carousel: 'carrusel', image: 'imagen', text: 'texto' } as const;
+// Browse excerpts never carry FTS sentinels; strip defensively for SSR text.
+const plain = (s: string) => s.replace(/[\u0002\u0003]/g, '');
+---
+<article class="card" data-id={post?.id}>
+  <a class="link" href={post?.url} target="_blank" rel="noopener">
+    <div class="thumb">
+      {post?.thumbnailPath
+        ? <img src={`/media/${post.thumbnailPath}`} alt="" loading="lazy" decoding="async" />
+        : !post && <img alt="" loading="lazy" decoding="async" hidden />}
+      <span class="no-thumb" hidden={!post || !!post.thumbnailPath}>Sin miniatura</span>
+    </div>
+    <div class="sign">
+      <span class="roundel" data-type={post?.mediaType} aria-hidden="true">{post ? TYPE_LETTER[post.mediaType] : ''}</span>
+      <strong class="author">{post?.authorHandle}</strong>
+      <span class="visually-hidden type-label">{post ? `, ${TYPE_LABEL[post.mediaType]}` : ''}</span>
+      <span class="origin" hidden></span>
+    </div>
+    <p class="excerpt">{post ? plain(post.excerpt) : ''}</p>
+    <span class="visually-hidden">(abre Instagram en otra pestaña)</span>
+  </a>
+  <div class="actions">
+    <button type="button" class="remove" data-action="remove">Quitar</button>
+    <div class="confirm" role="group" aria-label="Confirmar" hidden>
+      <button type="button" class="yes" data-action="confirm">Quitar de la app</button>
+      <button type="button" class="no" data-action="cancel">Cancelar</button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), opacity 200ms ease-out;
+  }
+  .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: 0 8px 24px -12px rgb(20 26 46 / 0.35); }
+  .card.removing { opacity: 0; transform: scale(0.97); }
+
+  .link { display: flex; flex-direction: column; flex: 1; color: inherit; text-decoration: none; }
+  .link:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+
+  .thumb { position: relative; height: 13.125rem; background: var(--band); overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .no-thumb {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: var(--band-muted); font-size: 0.875rem; font-weight: 600;
+  }
+
+  .sign { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.875rem; border-bottom: 1px solid var(--rule); }
+  .author { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 750; letter-spacing: -0.01em; }
+  .sign .origin { margin-left: auto; }
+
+  .excerpt {
+    /* Vertical space as margin: padding inside a line-clamped box shows a sliver of the next line. */
+    margin: 0.75rem 0.875rem 1rem; padding: 0;
+    font-size: 0.875rem; line-height: 1.5; color: var(--ink-2);
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .excerpt:empty { display: none; }
+
+  @media (max-width: 640px) {
+    .sign { gap: 0.375rem; padding: 0.625rem; }
+    .sign .roundel { width: 1.25rem; height: 1.25rem; font-size: 0.6875rem; }
+    .author { font-size: 0.875rem; }
+  }
+
+  .actions { position: absolute; top: 0.625rem; right: 0.625rem; }
+  .actions button {
+    height: 2rem; padding: 0 0.75rem; border: 0; border-radius: 999px;
+    font-size: 0.8125rem; font-weight: 650; cursor: pointer;
+    transition: opacity 150ms ease-out, background-color 150ms ease-out, transform 100ms ease-out;
+  }
+  .actions button:active { transform: scale(0.96); }
+  .remove { background: rgb(13 18 34 / 0.78); color: #fff; opacity: 0; }
+  .card:hover .remove, .card:focus-within .remove, .remove:focus-visible { opacity: 1; }
+  @media (hover: none) { .remove { opacity: 1; } }
+
+  .confirm {
+    display: flex; align-items: center; gap: 0.375rem;
+    padding: 0.25rem;
+    border-radius: 999px; background: var(--band);
+    white-space: nowrap;
+  }
+  .yes { background: var(--danger); color: #fff; }
+  .no { background: var(--band-raised); color: #fff; }
+</style>

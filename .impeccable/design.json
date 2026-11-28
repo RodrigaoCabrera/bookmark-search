@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-21T22:45:22.035Z",
+  "title": "Design System: Guardados",
+  "extensions": {
+    "colorMeta": {
+      "band": {
+        "role": "primary",
+        "displayName": "Night Sign Navy",
+        "canonical": "#141a2e",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 270.2)",
+          "oklch(26.4% 0.015 270.2)",
+          "oklch(37.9% 0.025 270.2)",
+          "oklch(49.3% 0.035 270.2)",
+          "oklch(60.7% 0.035 270.2)",
+          "oklch(72.1% 0.025 270.2)",
+          "oklch(83.6% 0.015 270.2)",
+          "oklch(95.0% 0.006 270.2)"
+        ]
+      },
+      "band-raised": {
+        "role": "primary",
+        "displayName": "Raised Sign Navy",
+        "canonical": "#232b45",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 270.2)",
+          "oklch(26.4% 0.018 270.2)",
+          "oklch(37.9% 0.030 270.2)",
+          "oklch(49.3% 0.043 270.2)",
+          "oklch(60.7% 0.043 270.2)",
+          "oklch(72.1% 0.030 270.2)",
+          "oklch(83.6% 0.018 270.2)",
+          "oklch(95.0% 0.007 270.2)"
+        ]
+      },
+      "band-ink": {
+        "role": "primary",
+        "displayName": "Sign White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "band-muted": {
+        "role": "primary",
+        "displayName": "Faded Sign Grey",
+        "canonical": "#aab2c8",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 269.7)",
+          "oklch(26.4% 0.012 269.7)",
+          "oklch(37.9% 0.020 269.7)",
+          "oklch(49.3% 0.029 269.7)",
+          "oklch(60.7% 0.029 269.7)",
+          "oklch(72.1% 0.020 269.7)",
+          "oklch(83.6% 0.012 269.7)",
+          "oklch(95.0% 0.005 269.7)"
+        ]
+      },
+      "line-video": {
+        "role": "secondary",
+        "displayName": "Video Red",
+        "canonical": "#e3302f",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 26.9)",
+          "oklch(26.4% 0.078 26.9)",
+          "oklch(37.9% 0.133 26.9)",
+          "oklch(49.3% 0.187 26.9)",
+          "oklch(60.7% 0.187 26.9)",
+          "oklch(72.1% 0.133 26.9)",
+          "oklch(83.6% 0.078 26.9)",
+          "oklch(95.0% 0.032 26.9)"
+        ]
+      },
+      "line-carousel": {
+        "role": "secondary",
+        "displayName": "Carrusel Blue",
+        "canonical": "#2c48b4",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 267.6)",
+          "oklch(26.4% 0.064 267.6)",
+          "oklch(37.9% 0.108 267.6)",
+          "oklch(49.3% 0.152 267.6)",
+          "oklch(60.7% 0.152 267.6)",
+          "oklch(72.1% 0.108 267.6)",
+          "oklch(83.6% 0.064 267.6)",
+          "oklch(95.0% 0.026 267.6)"
+        ]
+      },
+      "line-image": {
+        "role": "secondary",
+        "displayName": "Imagen Green",
+        "canonical": "#13994a",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 150.5)",
+          "oklch(26.4% 0.058 150.5)",
+          "oklch(37.9% 0.098 150.5)",
+          "oklch(49.3% 0.138 150.5)",
+          "oklch(60.7% 0.138 150.5)",
+          "oklch(72.1% 0.098 150.5)",
+          "oklch(83.6% 0.058 150.5)",
+          "oklch(95.0% 0.024 150.5)"
+        ]
+      },
+      "line-text": {
+        "role": "secondary",
+        "displayName": "Texto Purple",
+        "canonical": "#8b3fbf",
+        "tonalRamp": [
+          "oklch(15.0% 0.029 308.4)",
+          "oklch(26.4% 0.071 308.4)",
+          "oklch(37.9% 0.121 308.4)",
+          "oklch(49.3% 0.170 308.4)",
+          "oklch(60.7% 0.170 308.4)",
+          "oklch(72.1% 0.121 308.4)",
+          "oklch(83.6% 0.071 308.4)",
+          "oklch(95.0% 0.029 308.4)"
+        ]
+      },
+      "origin-keyword": {
+        "role": "secondary",
+        "displayName": "Palabra Celeste",
+        "canonical": "#12a7b8",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 207.9)",
+          "oklch(26.4% 0.041 207.9)",
+          "oklch(37.9% 0.069 207.9)",
+          "oklch(49.3% 0.098 207.9)",
+          "oklch(60.7% 0.098 207.9)",
+          "oklch(72.1% 0.069 207.9)",
+          "oklch(83.6% 0.041 207.9)",
+          "oklch(95.0% 0.017 207.9)"
+        ]
+      },
+      "origin-semantic": {
+        "role": "secondary",
+        "displayName": "Significado Yellow",
+        "canonical": "#f2bd1d",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 87.4)",
+          "oklch(26.4% 0.060 87.4)",
+          "oklch(37.9% 0.101 87.4)",
+          "oklch(49.3% 0.142 87.4)",
+          "oklch(60.7% 0.142 87.4)",
+          "oklch(72.1% 0.101 87.4)",
+          "oklch(83.6% 0.060 87.4)",
+          "oklch(95.0% 0.024 87.4)"
+        ]
+      },
+      "mark": {
+        "role": "tertiary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffe066",
+        "tonalRamp": [
+          "oklch(15.0% 0.022 95.1)",
+          "oklch(26.4% 0.053 95.1)",
+          "oklch(37.9% 0.089 95.1)",
+          "oklch(49.3% 0.126 95.1)",
+          "oklch(60.7% 0.126 95.1)",
+          "oklch(72.1% 0.089 95.1)",
+          "oklch(83.6% 0.053 95.1)",
+          "oklch(95.0% 0.022 95.1)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Platform Red",
+        "canonical": "#c4231f",
+        "tonalRamp": [
+          "oklch(15.0% 0.029 28.0)",
+          "oklch(26.4% 0.072 28.0)",
+          "oklch(37.9% 0.121 28.0)",
+          "oklch(49.3% 0.171 28.0)",
+          "oklch(60.7% 0.171 28.0)",
+          "oklch(72.1% 0.121 28.0)",
+          "oklch(83.6% 0.072 28.0)",
+          "oklch(95.0% 0.029 28.0)"
+        ]
+      },
+      "focus": {
+        "role": "tertiary",
+        "displayName": "Focus Celeste",
+        "canonical": "#12a7b8",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 207.9)",
+          "oklch(26.4% 0.041 207.9)",
+          "oklch(37.9% 0.069 207.9)",
+          "oklch(49.3% 0.098 207.9)",
+          "oklch(60.7% 0.098 207.9)",
+          "oklch(72.1% 0.069 207.9)",
+          "oklch(83.6% 0.041 207.9)",
+          "oklch(95.0% 0.017 207.9)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Platform Grey",
+        "canonical": "#eef0f3",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 258.3)",
+          "oklch(26.4% 0.002 258.3)",
+          "oklch(37.9% 0.003 258.3)",
+          "oklch(49.3% 0.004 258.3)",
+          "oklch(60.7% 0.004 258.3)",
+          "oklch(72.1% 0.003 258.3)",
+          "oklch(83.6% 0.002 258.3)",
+          "oklch(95.0% 0.001 258.3)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14161a",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 264.4)",
+          "oklch(26.4% 0.003 264.4)",
+          "oklch(37.9% 0.005 264.4)",
+          "oklch(49.3% 0.008 264.4)",
+          "oklch(60.7% 0.008 264.4)",
+          "oklch(72.1% 0.005 264.4)",
+          "oklch(83.6% 0.003 264.4)",
+          "oklch(95.0% 0.001 264.4)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#3a3f4b",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 267.4)",
+          "oklch(26.4% 0.008 267.4)",
+          "oklch(37.9% 0.013 267.4)",
+          "oklch(49.3% 0.019 267.4)",
+          "oklch(60.7% 0.019 267.4)",
+          "oklch(72.1% 0.013 267.4)",
+          "oklch(83.6% 0.008 267.4)",
+          "oklch(95.0% 0.003 267.4)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#5b6170",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 268.2)",
+          "oklch(26.4% 0.009 268.2)",
+          "oklch(37.9% 0.016 268.2)",
+          "oklch(49.3% 0.022 268.2)",
+          "oklch(60.7% 0.022 268.2)",
+          "oklch(72.1% 0.016 268.2)",
+          "oklch(83.6% 0.009 268.2)",
+          "oklch(95.0% 0.004 268.2)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule Grey",
+        "canonical": "#e1e4ea",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 264.5)",
+          "oklch(26.4% 0.003 264.5)",
+          "oklch(37.9% 0.005 264.5)",
+          "oklch(49.3% 0.008 264.5)",
+          "oklch(60.7% 0.008 264.5)",
+          "oklch(72.1% 0.005 264.5)",
+          "oklch(83.6% 0.003 264.5)",
+          "oklch(95.0% 0.001 264.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The typed query inside the search field."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Empty and error state titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Results heading in the meta row."
+      },
+      "title-sign": {
+        "displayName": "Title Sign",
+        "purpose": "Author handle on the card sign strip."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base text and state hints; tabular numerals."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Excerpts (three-line clamp), legends, counts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, band field labels, card actions."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "The \"Guardados\" line on the band."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "0 8px 24px -12px rgb(20 26 46 / 0.35)",
+        "purpose": "Card hover/focus-within only, paired with translateY(-2px)."
+      },
+      {
+        "name": "focus-ring-field",
+        "value": "0 0 0 3px #12a7b8",
+        "purpose": "Search field focus-within ring."
+      }
+    ],
+    "focus": {
+      "outline": "3px solid #12a7b8",
+      "outlineOffset": "2px"
+    },
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Card lift and removal (200ms)."
+      },
+      {
+        "name": "state-fast",
+        "value": "150ms ease-out",
+        "purpose": "Chip and button colour changes, progress bar fade."
+      },
+      {
+        "name": "press",
+        "value": "100ms ease-out, scale(0.96-0.97)",
+        "purpose": "Press feedback on chips and buttons."
+      },
+      {
+        "name": "progress-run",
+        "value": "900ms linear infinite",
+        "purpose": "Search-in-flight bar; static under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px",
+        "purpose": "max-width: gutters to 1rem, two-up grid, count hidden."
+      }
+    ],
+    "darkMode": {
+      "query": "prefers-color-scheme: dark",
+      "overrides": {
+        "band": "#0d1222",
+        "band-raised": "#1d2540",
+        "ground": "#171a21",
+        "surface": "#20242d",
+        "ink": "#f1f2f5",
+        "ink-2": "#c9cdd6",
+        "ink-3": "#9aa1b0",
+        "rule": "#2e333e",
+        "mark": "#f2bd1d"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The white search slab on the navy band: query in large bold type, count at the right.",
+      "html": "<div class=\"ds-band\"><label class=\"ds-search\"><input type=\"search\" value=\"componentes de UI para React\" aria-label=\"Buscar en tus guardados\"><output class=\"ds-count\">30 resultados</output></label></div>",
+      "css": ".ds-band{background:var(--band,#141a2e);padding:1.5rem}.ds-search{display:flex;align-items:center;gap:1rem;height:4.25rem;padding:0 1.5rem;background:var(--surface,#fff);border-radius:8px;color:var(--ink,#14161a);font-family:'Archivo Variable', 'Helvetica Neue', Arial, sans-serif}.ds-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:700 1.75rem/1.5 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;letter-spacing:-0.02em;outline:none;caret-color:#12a7b8;color:inherit}.ds-search:focus-within{box-shadow:0 0 0 3px #12a7b8}.ds-count{flex:none;font-size:.875rem;font-weight:500;color:#5b6170;white-space:nowrap}"
+    },
+    {
+      "name": "Type Chip",
+      "kind": "chip",
+      "refersTo": "chip-type",
+      "description": "Type filter: navy pill with a line roundel; the selected chip inverts to white.",
+      "html": "<div class=\"ds-band ds-row\"><button class=\"ds-chip ds-on\"><span class=\"ds-roundel ds-all\"></span>Todos</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#2c48b4\">C</span>Carrusel</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#13994a\">I</span>Imagen</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span>Video</button></div>",
+      "css": ".ds-band{background:#141a2e;padding:1rem}.ds-row{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;gap:.5rem;height:2.5rem;padding:0 1rem 0 .5rem;border:0;border-radius:999px;background:#232b45;color:#fff;font:650 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,transform 100ms ease-out}.ds-chip:hover{background:color-mix(in srgb,#232b45,#fff 12%)}.ds-chip:active{transform:scale(.97)}.ds-chip:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-chip.ds-on{background:#fff;color:#141a2e}.ds-roundel{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;color:#fff;font-size:.75rem;font-weight:750;line-height:1}.ds-all{color:inherit;background:transparent;box-shadow:inset 0 0 0 3px currentColor}"
+    },
+    {
+      "name": "Band Field",
+      "kind": "input",
+      "refersTo": "field-band",
+      "description": "Author and source fields on the band, label beside the field.",
+      "html": "<div class=\"ds-band\"><label class=\"ds-field\"><span>Autor</span><input placeholder=\"cualquiera\"></label></div>",
+      "css": ".ds-band{background:#141a2e;padding:1rem}.ds-field{display:inline-flex;align-items:center;gap:.5rem;font:650 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;color:#aab2c8}.ds-field input{height:2.5rem;width:13rem;padding:0 .875rem;border:1px solid transparent;border-radius:8px;background:#232b45;color:#fff;font:600 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif}.ds-field input::placeholder{color:#aab2c8;font-weight:500}.ds-field input:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}"
+    },
+    {
+      "name": "Result Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Every result: thumbnail, author sign strip with type and origin roundels, three-line excerpt.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-thumb\">Sin miniatura</div><div class=\"ds-sign\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span><strong>sin_bugs</strong><span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span></div><p class=\"ds-excerpt\"><mark>Componentes</mark> de <mark>React</mark> diferentes a lo que solemos ver en cualquier lado, para probar en tu próximo proyecto.</p></article>",
+      "css": ".ds-card{width:17.5rem;display:flex;flex-direction:column;background:#fff;color:#14161a;border-radius:12px;overflow:hidden;font-family:'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;transition:transform 200ms cubic-bezier(.16,1,.3,1),box-shadow 200ms cubic-bezier(.16,1,.3,1)}.ds-card:hover,.ds-card:focus-within{transform:translateY(-2px);box-shadow:0 8px 24px -12px rgb(20 26 46 / .35)}.ds-thumb{height:13.125rem;background:#141a2e;display:grid;place-items:center;color:#aab2c8;font-size:.875rem;font-weight:600}.ds-sign{display:flex;align-items:center;gap:.625rem;padding:.75rem .875rem;border-bottom:1px solid #e1e4ea}.ds-sign strong{font-size:1rem;font-weight:750;letter-spacing:-.01em}.ds-roundel{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;color:#fff;font-size:.75rem;font-weight:750;line-height:1}.ds-origin{margin-left:auto;display:inline-flex;align-items:center}.ds-origin i{width:.95rem;height:.95rem;border-radius:50%;border:2px solid #fff;box-sizing:content-box}.ds-origin .k{background:#12a7b8}.ds-origin .s{background:#f2bd1d}.ds-origin .bar{width:.55rem;height:.3rem;background:#14161a;margin:0 -2px;border:0;border-radius:0}.ds-excerpt{margin:.75rem .875rem 1rem;font-size:.875rem;line-height:1.5;color:#3a3f4b;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.ds-excerpt mark{background:#ffe066;color:#14161a;border-radius:2px;padding:0 .1em}"
+    },
+    {
+      "name": "Origin Legend",
+      "kind": "custom",
+      "refersTo": "origin-marker",
+      "description": "Signature glyph: palabra, significado, and the combination-station \"los dos\".",
+      "html": "<p class=\"ds-legend\"><span class=\"ds-origin\"><i class=\"k\"></i></span> palabra <span class=\"ds-origin\"><i class=\"s\"></i></span> significado <span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span> los dos</p>",
+      "css": ".ds-legend{display:flex;align-items:center;gap:.5rem;margin:0;padding:1rem;background:#eef0f3;font:400 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;color:#5b6170}.ds-origin{display:inline-flex;align-items:center;margin-left:.5rem}.ds-origin i{width:.95rem;height:.95rem;border-radius:50%;border:2px solid #eef0f3;box-sizing:content-box}.ds-origin .k{background:#12a7b8}.ds-origin .s{background:#f2bd1d}.ds-origin .bar{width:.55rem;height:.3rem;background:#14161a;margin:0 -2px;border:0;border-radius:0}"
+    },
+    {
+      "name": "Ver más Button",
+      "kind": "button",
+      "refersTo": "button-band",
+      "description": "The one primary button: a navy pill below the grid.",
+      "html": "<button class=\"ds-btn-band\">Ver más</button>",
+      "css": ".ds-btn-band{height:3rem;padding:0 2rem;border:0;border-radius:999px;background:#141a2e;color:#fff;font:700 1rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:transform 100ms ease-out,background-color 150ms ease-out}.ds-btn-band:hover{background:#232b45}.ds-btn-band:active{transform:scale(.97)}.ds-btn-band:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-btn-band:disabled{opacity:.6;cursor:progress}"
+    },
+    {
+      "name": "Remove Confirm",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Card removal confirm: navy pill holding the danger action and cancel.",
+      "html": "<div class=\"ds-confirm\"><button class=\"ds-yes\">Quitar de la app</button><button class=\"ds-no\">Cancelar</button></div>",
+      "css": ".ds-confirm{display:inline-flex;align-items:center;gap:.375rem;padding:.25rem;border-radius:999px;background:#141a2e}.ds-confirm button{height:2rem;padding:0 .75rem;border:0;border-radius:999px;color:#fff;font:650 .8125rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,transform 100ms ease-out}.ds-confirm button:active{transform:scale(.96)}.ds-confirm button:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-yes{background:#c4231f}.ds-no{background:#232b45}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Señalética del subte",
+    "overview": "Finding a saved post reads like finding your way in the Buenos Aires subte: one clear sign at the top and line colours that tell you where each result came from. A night-navy sign band carries the brand line, the search field and the filters in white bold grotesk; below it, a light grey ground holds a grid of white cards that all carry the same furniture in the same place.\n\nHierarchy comes from the size and weight of one grotesk, not from boxes, borders or ornament. Colour is reserved for wayfinding: flat line colours mark media type and match origin, a yellow highlighter marks matched words, and thumbnails keep their own colour untouched. Density is calm: generous gutters on desktop, a two-up grid on phones, nothing that slows a lookup.\n\nThe system refuses the category default of a grey search bar over a uniform card grid with a blue accent, and it must never read as Instagram's own feed.",
+    "keyCharacteristics": [
+      "One navy sign band across the top; everything below sits on a light grey ground.",
+      "One typeface (Archivo Variable), hierarchy by size and weight only.",
+      "Line roundels (flat circles with a single letter) name media type; origin roundels name how a result matched.",
+      "\"Los dos\" is a combination-station glyph: two origin roundels joined by a bar, identical in the legend and on every card.",
+      "Every card: thumbnail, author sign strip, three-line excerpt. Same order, same place."
+    ],
+    "rules": [
+      {
+        "name": "The Line Colour Rule",
+        "body": "Line and origin colours are flat fills that carry meaning (media type, match origin). They never decorate a surface, border, heading or background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Untinted Thumbnail Rule",
+        "body": "Thumbnails show in their own colour; no overlay, filter or tint.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Grotesk Rule",
+        "body": "Every level of hierarchy is a size or weight step of Archivo. No second family, no italics for emphasis, no uppercase labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Sign Rule",
+        "body": "Surfaces sit flat at rest. The only shadow in the system is the card's hover/focus lift; nothing else casts one.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the navy band as the only dark region on a light page; brand, search and filters live in it.",
+      "Do use line colours only as roundel fills that mean media type or match origin.",
+      "Do build hierarchy from Archivo size and weight steps (400 to 750) with slight negative tracking on heavy text.",
+      "Do give every card the same furniture in the same order: thumbnail, sign strip, excerpt.",
+      "Do mark matched words with the highlighter yellow and ink-dark text.",
+      "Do use the 3px celeste ring for every focus state."
+    ],
+    "donts": [
+      "Don't tint, overlay or filter thumbnails.",
+      "Don't add decorative boxes, borders or shadows; the card hover lift is the only shadow.",
+      "Don't introduce a second typeface or uppercase labels.",
+      "Don't use a blue accent on a grey search bar, the category default this world refuses.",
+      "Don't imitate Instagram's feed or grid."
+    ]
+  }
+}

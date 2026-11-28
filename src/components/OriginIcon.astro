@@ -1,0 +1,18 @@
+---
+import { GLYPH_PATHS, ORIGIN_COPY, type Origin } from '../scripts/origin.ts';
+
+// Server-rendered twin of fillOriginMarker (same glyphs and classes), used by the legend.
+type Props = { origin: Origin };
+const { origin } = Astro.props;
+const { glyphs } = ORIGIN_COPY[origin];
+---
+<span class="origin" data-origin={origin} aria-hidden="true">
+  {glyphs.map((g, i) => (
+    <>
+      {i > 0 && <span class="bar" />}
+      <span class={`glyph ${g === 'keyword' ? 'k' : 's'}`}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d={GLYPH_PATHS[g]} /></svg>
+      </span>
+    </>
+  ))}
+</span>

@@ -1,0 +1,69 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SearchBar from '../components/SearchBar.astro';
+import Filters from '../components/Filters.astro';
+import ResultsGrid from '../components/ResultsGrid.astro';
+import SyncControls from '../components/SyncControls.astro';
+import { BROWSE_PAGE, SEARCH_MODE } from '../config.ts';
+import type { Filters as FilterValues, MediaType, SourceName } from '../domain/post.ts';
+import { getSearchServices } from '../search/hybrid.ts';
+
+const { repo, search } = getSearchServices();
+const facets = repo.facets();
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').slice(0, 200);
+
+// Only values the facets know are honoured; anything else is ignored, not an error.
+const filters: FilterValues = {};
+const type = params.get('type');
+if (type && facets.types.includes(type as MediaType)) filters.type = type as MediaType;
+const source = params.get('source');
+if (source && facets.sources.includes(source as SourceName)) filters.source = source as SourceName;
+const author = params.get('author');
+if (author) filters.author = author.slice(0, 100);
+
+// The first browse page always renders on the server; with q the client searches on load.
+const { results, hasMore } = await search({ q: '', filters });
+const total = facets.authors.reduce((n, a) => n + a.count, 0);
+const filtered = Object.keys(filters).length > 0;
+const countLabel = filtered
+  ? `${results.length}${hasMore ? '+' : ''} con estos filtros`
+  : `${total.toLocaleString('es-AR')} guardados`;
+---
+<Layout title="Guardados">
+  <form id="search" role="search" data-search-mode={SEARCH_MODE} data-browse-page={BROWSE_PAGE} data-total={total}>
+    <header class="band">
+      <div class="top">
+        <p class="brand"><span class="dot" aria-hidden="true"></span>Guardados</p>
+        <SyncControls />
+      </div>
+      <SearchBar q={q} countLabel={countLabel} />
+      <Filters facets={facets} filters={filters} />
+    </header>
+  </form>
+  <main>
+    <ResultsGrid results={results} hasMore={hasMore ?? false} />
+  </main>
+</Layout>
+
+<script>
+  import { initSearch } from '../scripts/search-client.ts';
+  import { initSync } from '../scripts/sync-client.ts';
+  initSearch();
+  initSync();
+</script>
+
+<style>
+  .band { background: var(--band); color: var(--band-ink); padding: 1.5rem 3.5rem 1.5rem; }
+  .band > :global(*) { max-width: 100rem; margin-left: auto; margin-right: auto; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+  .brand {
+    display: flex; align-items: center; gap: 0.625rem;
+    margin: 0;
+    font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.01em;
+  }
+  .dot { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 0.3rem solid var(--band-ink); }
+  @media (max-width: 640px) {
+    .band { padding: 1rem; }
+  }
+</style>

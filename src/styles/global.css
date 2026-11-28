@@ -1,0 +1,147 @@
+/* Subte signage world: night-navy sign band, white grotesk, line colours that do real jobs. */
+:root {
+  color-scheme: light;
+  --font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Sign band */
+  --band: #141a2e;
+  --band-raised: #232b45;
+  --band-ink: #ffffff;
+  --band-muted: #aab2c8;
+
+  /* Ground and surfaces */
+  --ground: #eef0f3;
+  --surface: #ffffff;
+  --ink: #14161a;
+  --ink-2: #3a3f4b;
+  --ink-3: #5b6170;
+  --rule: #e1e4ea;
+
+  /* Line colours: media type and match origin. Never decorative. */
+  --line-video: #e3302f;
+  --line-carousel: #2c48b4;
+  --line-image: #13994a;
+  --line-text: #8b3fbf;
+  --origin-keyword: #12a7b8;
+  --origin-semantic: #f2bd1d;
+
+  --mark: #ffe066;
+  --focus: #12a7b8;
+  --danger: #c4231f;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --band: #0d1222;
+    --band-raised: #1d2540;
+    --ground: #171a21;
+    --surface: #20242d;
+    --ink: #f1f2f5;
+    --ink-2: #c9cdd6;
+    --ink-3: #9aa1b0;
+    --rule: #2e333e;
+    --mark: #f2bd1d;
+  }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { font: 400 100%/1.5 var(--font); -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection { background: var(--mark); color: #14161a; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+mark {
+  background: var(--mark);
+  color: #14161a;
+  border-radius: 2px;
+  padding: 0 0.1em;
+}
+
+button, input, select { font: inherit; color: inherit; }
+
+/* Component display rules must never beat the hidden attribute. */
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Roundels: the signage glyph used for type and origin everywhere. */
+.roundel {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1;
+}
+.roundel[data-type='video'] { background: var(--line-video); }
+.roundel[data-type='carousel'] { background: var(--line-carousel); }
+.roundel[data-type='image'] { background: var(--line-image); }
+.roundel[data-type='text'] { background: var(--line-text); }
+
+/* Origin marker: a glyph roundel per list (A = word, overlapping circles = meaning);
+   "both" joins them with a bar like a combination station. */
+.origin { position: relative; display: inline-flex; align-items: center; }
+.origin .glyph {
+  display: inline-grid; place-items: center;
+  width: 1.375rem; height: 1.375rem; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.origin .glyph svg {
+  width: 0.875rem; height: 0.875rem;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.origin .k { background: var(--origin-keyword); color: #fff; }
+.origin .s { background: var(--origin-semantic); color: #14161a; }
+.origin .bar { width: 0.5rem; height: 0.3rem; background: var(--ink); margin: 0 -1px; }
+
+/* Tooltip on the card marker. Right-aligned: the marker sits at the card's right edge. */
+.origin .tip {
+  position: absolute; right: -0.25rem; bottom: calc(100% + 0.625rem); z-index: 2;
+  width: max-content; max-width: 14rem;
+  padding: 0.5rem 0.75rem; border-radius: var(--radius-sm);
+  background: var(--band); color: var(--band-ink);
+  font-size: 0.8125rem; font-weight: 500; line-height: 1.4; white-space: normal;
+  box-shadow: 0 6px 18px -6px rgb(13 18 34 / 0.45);
+  opacity: 0; transform: translateY(4px); pointer-events: none;
+  transition: opacity 150ms ease-out, transform 150ms var(--ease-out);
+}
+.origin .tip::after {
+  content: ''; position: absolute; right: 0.75rem; top: 100%;
+  border: 6px solid transparent; border-top-color: var(--band);
+}
+.origin:hover .tip { opacity: 1; transform: none; transition-delay: 250ms; }
+@media (prefers-color-scheme: dark) {
+  /* The band colour sits close to the dark ground: a raised edge keeps the tooltip separate. */
+  .origin .tip { box-shadow: 0 0 0 1px var(--band-raised), 0 6px 18px -6px rgb(0 0 0 / 0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

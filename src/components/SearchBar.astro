@@ -1,0 +1,73 @@
+---
+type Props = { q: string; countLabel: string };
+const { q, countLabel } = Astro.props;
+---
+<div class="searchbar">
+  <label class="visually-hidden" for="q">Buscar en tus guardados</label>
+  <input
+    id="q"
+    name="q"
+    type="search"
+    value={q}
+    placeholder="¿Qué guardaste? Probá «componentes de React» o «herramientas OSINT»"
+    autocomplete="off"
+    spellcheck="false"
+    maxlength="200"
+    autofocus
+  />
+  <output class="count" id="count" for="q" aria-live="polite">{countLabel}</output>
+  <span class="progress" aria-hidden="true"></span>
+</div>
+
+<style>
+  .searchbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 4.25rem;
+    padding: 0 1.5rem;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    outline: none;
+    caret-color: var(--focus);
+  }
+  input::placeholder { color: var(--ink-3); font-weight: 500; font-size: 1.25rem; letter-spacing: 0; }
+  input::-webkit-search-cancel-button { display: none; }
+  .searchbar:focus-within { box-shadow: 0 0 0 3px var(--focus); }
+  .count { flex: none; font-size: 0.875rem; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+
+  /* Visible only while a request is in flight (form[aria-busy]). */
+  .progress {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--origin-keyword), var(--origin-semantic), transparent);
+    background-size: 50% 100%;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  :global(form[aria-busy='true']) .progress { opacity: 1; animation: run 900ms linear infinite; }
+  @keyframes run { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    :global(form[aria-busy='true']) .progress { animation: none; background-size: 100% 100%; }
+  }
+
+  @media (max-width: 640px) {
+    .searchbar { height: 3.5rem; padding: 0 1rem; }
+    input { font-size: 1.25rem; }
+    input::placeholder { font-size: 1rem; }
+    .count { display: none; }
+  }
+</style>
