@@ -1,0 +1,8 @@
+{
+  // Static project page only (site/). The app itself runs on each user's PC, not on Cloudflare.
+  "name": "bookmark-search",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
