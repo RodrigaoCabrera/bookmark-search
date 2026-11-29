@@ -1,232 +1,232 @@
-# bookmark-search: buscador local de guardados de Instagram
+# bookmark-search: local search for Instagram saved posts
 
-*   **Autor:** Rodrigo Cabrera
-*   **Estado:** Proposed
-*   **Fecha:** 2026-11-15
+*   **Author:** Rodrigo Cabrera
+*   **Status:** Proposed
+*   **Date:** 2026-11-15
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-Una web app local, para una sola persona, que importa los posts guardados de Instagram a una base SQLite en la propia máquina y permite buscarlos por significado, no solo por palabra exacta. Un script (`npm run sync`) abre el navegador con tu sesión, recorre la página de guardados y almacena cada post con su texto, su autor, su miniatura y su URL. La app web muestra un buscador con filtros y una grilla de resultados que enlazan al post original. LinkedIn queda como segunda fuente para más adelante. El modelo de datos ya prevé una fuente por nombre.
+A local, single-user web app that imports your saved Instagram posts into a SQLite database on your own machine and lets you search them by meaning, not just by exact keyword. A script (`npm run sync`) opens the browser with your session, walks the saved posts page, and stores each post with its text, author, thumbnail and URL. The web app shows a search box with filters and a grid of results that link to the original post. LinkedIn is planned as a second source for later. The data model already accounts for a source by name.
 
 ## The Problem
 
-Guardar un post en Instagram es fácil. Encontrarlo meses después no lo es: la sección de guardados es una grilla de miniaturas, sin buscador, ordenada por fecha de guardado. Con cientos o miles de posts, un recurso guardado (una librería, un tutorial, un ejemplo de dashboard) se pierde, y para encontrarlo hay que scrollear a ciegas o recordar quién lo publicó.
+Saving a post on Instagram is easy. Finding it months later is not: the saved section is a grid of thumbnails, with no search, sorted by save date. With hundreds or thousands of posts, a saved resource (a library, a tutorial, a dashboard example) gets lost, and finding it means scrolling blindly or remembering who posted it.
 
-Dos cosas complican la búsqueda incluso con los datos a mano:
+Two things make searching hard even with the data at hand:
 
-1. **La búsqueda es por idea, no por palabra.** Querés escribir "librería para crear un calendario" y encontrar un post que dice "React date picker component". Muchas veces la query está en español y el post en inglés, y comparten pocas o ninguna palabra. Una búsqueda por palabras clave no resuelve eso.
-2. **El texto útil a veces no está en el caption.** Muchos posts de recursos tienen captions como "Guardalo 🔥 #webdev", y el nombre de la librería aparece solo en la imagen o en el audio del video.
+1. **Search is by idea, not by word.** You want to type "librería para crear un calendario" and find a post that says "React date picker component". The query is often in Spanish and the post in English, and they share few words or none. Keyword search does not solve that.
+2. **The useful text is sometimes not in the caption.** Many resource posts have captions like "Guardalo 🔥 #webdev", and the library's name appears only in the image or in the video's audio.
 
-**La solución propuesta:**
+**The proposed solution:**
 
-- Un sync que captura las respuestas JSON que la propia página de guardados ya pide y las guarda tal cual. No hace llamadas propias a la API interna.
-- Una búsqueda híbrida que combina dos listas de resultados:
-  - **Palabras clave (FTS5 de SQLite):** sirve para nombres exactos de librerías y autores.
-  - **Embeddings locales con Ollama:** encuentran posts parecidos en significado, incluso entre idiomas.
-- El texto de las imágenes (OCR) y la transcripción de videos quedan para una fase 2. El MVP aprovecha el texto alternativo que Instagram genera para las imágenes, si el JSON lo trae.
+- A sync that captures the JSON responses that the saved posts page already requests and stores them as is. It makes no calls of its own to the internal API.
+- A hybrid search that combines two result lists:
+  - **Keywords (SQLite FTS5):** good for exact library and author names.
+  - **Local embeddings with Ollama:** find posts that are similar in meaning, even across languages.
+- Text in images (OCR) and video transcription are left for phase 2. The MVP uses the alternative text that Instagram generates for images, if the JSON includes it.
 
 ## Goals
 
-*   **Encontrar un post guardado en menos tiempo.** Hoy la única forma es hacer scroll en la grilla de guardados de Instagram. Este objetivo se mide con dos cosas: la calidad de búsqueda (el post esperado aparece entre los primeros 10) y la latencia (los dos objetivos que siguen).
-*   **Calidad de búsqueda medida antes de construir la UI.** Las queries de prueba se arman después del primer sync real e incluyen:
-    *   queries en español sobre contenido en inglés;
-    *   queries solo en inglés;
-    *   queries de una palabra, como "dashboard".
+*   **Find a saved post in less time.** Today the only way is to scroll through Instagram's saved grid. This goal is measured by two things: search quality (the expected post appears in the top 10) and latency (the next two goals).
+*   **Search quality measured before building the UI.** The test queries are put together after the first real sync and include:
+    *   Spanish queries about English content;
+    *   English-only queries;
+    *   one-word queries, such as "dashboard".
 
-    Cada query lleva los posts que se espera encontrar.
-    *   Objetivo inicial: el post esperado aparece entre los primeros 10 resultados en al menos el 80% de las queries. Se puede ajustar después de la primera medición.
-*   **Búsqueda mientras escribís.**
-    *   Los resultados se actualizan en cada pausa de tecleo.
-    *   Si el embedding de la query es lento (lo decide el paso 0), primero llegan los de palabra clave y los semánticos se suman después.
-    *   Objetivo inicial, con 2.000 posts y el modelo cargado:
-        *   menos de 1 s en el percentil 95 de punta a punta, que es lo que espera el usuario;
-        *   menos de 300 ms en el percentil 95 para la parte sin embedding (FTS, vectores y fusión).
-    *   La latencia del embedding en la CPU local se mide en el paso 0, y decide si la búsqueda usa una o dos velocidades.
-*   **Importación completa y sin huecos.**
-    *   La primera corrida (o varias, con `--limit`) importa todo el historial de guardados.
-    *   Las corridas siguientes traen solo lo nuevo.
-    *   Si un sync se corta a la mitad, la siguiente corrida termina con la misma cantidad de posts que una corrida limpia.
-*   **Datos reprocesables sin volver a Instagram.**
-    *   Se guarda la respuesta original de cada post, así un cambio en el adapter o en el modelo de embeddings se aplica sobre los datos locales.
-*   **Borrado local persistente.**
-    *   Un post borrado en la app no vuelve a aparecer en los syncs siguientes.
-    *   En Instagram sigue guardado.
-*   **Sin credenciales guardadas.**
-    *   La app nunca pide ni guarda tu usuario o contraseña.
-    *   El login se hace a mano en una ventana del navegador, y la sesión queda en un perfil local.
+    Each query carries the posts it is expected to find.
+    *   Initial target: the expected post appears in the top 10 results for at least 80% of the queries. It can be adjusted after the first measurement.
+*   **Search as you type.**
+    *   Results update on every typing pause.
+    *   If the query embedding is slow (step 0 decides this), keyword results arrive first and semantic ones are added afterwards.
+    *   Initial target, with 2,000 posts and the model loaded:
+        *   under 1 s at the 95th percentile end to end, which is what the user waits for;
+        *   under 300 ms at the 95th percentile for the part without the embedding (FTS, vectors and fusion).
+    *   Embedding latency on the local CPU is measured in step 0, and it decides whether search uses one speed or two.
+*   **Complete import with no gaps.**
+    *   The first run (or several, with `--limit`) imports the whole saved history.
+    *   Later runs bring in only what is new.
+    *   If a sync is cut off halfway, the next run ends with the same number of posts as a clean run.
+*   **Data that can be reprocessed without going back to Instagram.**
+    *   The original response for each post is stored, so a change to the adapter or to the embeddings model is applied to the local data.
+*   **Persistent local deletion.**
+    *   A post deleted in the app does not come back in later syncs.
+    *   It stays saved on Instagram.
+*   **No stored credentials.**
+    *   The app never asks for or stores your username or password.
+    *   Login is done by hand in a browser window, and the session is kept in a local profile.
 
 ## Non-Goals
 
-*   **Uso por más de una persona, acceso remoto o deploy.** La app corre solo en `127.0.0.1`.
-*   **Transcripción de videos y OCR de imágenes.** Quedan para la fase 2.
-*   **Tags.** Los tags manuales se descartan del todo. Los automáticos (con Jev sobre una lista fija de tags) quedan para la fase 2.
-*   **LinkedIn.** El modelo lo prevé, pero no se implementa en el MVP. Los tipos `article` y `document` esperan hasta entonces.
-*   **Detectar posts que sacaste de guardados en Instagram.** El sync solo agrega posts. Para quitar uno de la app, se borra a mano.
-*   **Modificar algo en Instagram.** La app nunca guarda, quita ni toca nada en tu cuenta.
-*   **Descargar videos o todas las imágenes de un carrusel.** Se guarda solo la miniatura o la primera imagen. Un recorrido completo del feed vuelve a traer URLs vigentes si la fase 2 las necesita.
-*   **Esquivar la detección anti-bot de Instagram.** El sync usa tu sesión real y pausas de 2 a 5 segundos entre páginas. No usa técnicas de evasión. Automatizar Instagram va contra sus términos, y el autor acepta ese riesgo sobre su propia cuenta.
+*   **Use by more than one person, remote access or deployment.** The app runs only on `127.0.0.1`.
+*   **Video transcription and image OCR.** Left for phase 2.
+*   **Tags.** Manual tags are dropped entirely. Automatic ones (with Jev over a fixed list of tags) are left for phase 2.
+*   **LinkedIn.** The model accounts for it, but it is not implemented in the MVP. The `article` and `document` types wait until then.
+*   **Detecting posts you removed from saved on Instagram.** The sync only adds posts. To remove one from the app, you delete it by hand.
+*   **Changing anything on Instagram.** The app never saves, unsaves or touches anything in your account.
+*   **Downloading videos or every image in a carousel.** Only the thumbnail or the first image is stored. A full walk of the feed brings back current URLs if phase 2 needs them.
+*   **Getting around Instagram's anti-bot detection.** The sync uses your real session and pauses of 2 to 5 seconds between pages. It uses no evasion techniques. Automating Instagram goes against its terms, and the author accepts that risk on his own account.
 
 ## Open Questions
 
-*   **Forma del JSON de guardados:** ¿dónde vienen el shortcode, el caption, el autor, `taken_at`, la media y `accessibility_caption`? Se responde en el paso 0, con un HAR del tráfico real.
-*   **Volver a guardar un post viejo:** ¿lo sube al primer lugar del feed? Si lo sube, pasan dos cosas. El sync lo saltea por conocido, así que conserva su orden viejo. Y si ese post es el watermark, la corrida se detiene en él antes de ver los guardados nuevos que quedaron debajo. En ese caso se cambia la regla de corte: parar al final de la página del watermark, solo si todos los ítems que vienen después de él en esa página ya son conocidos. Se prueba en el paso 0, sacando un post de guardados y guardándolo de nuevo.
-*   **Modelo de embeddings:** ¿`bge-m3` está disponible en Ollama? ¿Qué latencia tiene en tu CPU? ¿Funciona bien con captions cortos y llenos de hashtags? Se responde en el paso 0.
-*   **Tiempo de recorrer páginas ya conocidas:** depende de cuántos posts trae cada página. Se mide en el paso 0.
+*   **Shape of the saved posts JSON:** where do the shortcode, the caption, the author, `taken_at`, the media and `accessibility_caption` come in? Answered in step 0, with a HAR of the real traffic.
+*   **Saving an old post again:** does it move it to the top of the feed? If it does, two things happen. The sync skips it as known, so it keeps its old order. And if that post is the watermark, the run stops at it before seeing the new saves that ended up below it. In that case the stop rule changes: stop at the end of the watermark's page, only if every item after it on that page is already known. Tested in step 0, by removing a post from saved and saving it again.
+*   **Embeddings model:** is `bge-m3` available in Ollama? What latency does it have on your CPU? Does it work well with short, hashtag-heavy captions? Answered in step 0.
+*   **Time to walk already-known pages:** depends on how many posts each page brings. Measured in step 0.
 
-### Resultado del paso 0
+### Step 0 results
 
-Medido el 2026-11-21 con la cuenta real.
+Measured on 2026-11-21 with the real account.
 
-| Ítem | Valor | Fuente |
+| Item | Value | Source |
 |---|---|---|
-| Patrón de URL | `https://www.instagram.com/api/v1/feed/saved/posts/`, y las páginas siguientes con `?max_id=<cursor>` | captura con ventana: 128 páginas |
-| Formato del cuerpo | JSON puro, `application/json; charset=utf-8`, sin prefijo | captura |
-| Primera página | llega como request propia (sin `max_id`) y el listener la captura. **No** viene dentro del HTML. | captura |
-| Items por página | 21 | captura |
-| Señal de fin | `more_available` (booleano) + `next_max_id` en el objeto raíz | captura |
-| Rutas de los campos | `items[].media.code` (shortcode), `.caption.text` (puede faltar), `.user.username`, `.user.full_name`, `.taken_at` (epoch en segundos), `.media_type` (1 imagen, 2 video, 8 carrusel), `.product_type` (`clips`, `feed`, `carousel_container`, `igtv`, `ad`), `.image_versions2.candidates[]` (`width`, `height`, `url`), `.carousel_media[].accessibility_caption`, `.accessibility_caption` | captura |
-| Texto alternativo | 624 de 632 carruseles lo traen en sus imágenes; en el nivel del post, solo 30 de 2.687 | captura |
-| Captions | 129 vacíos y 258 de menos de 30 caracteres (sobre 2.687) | captura |
-| Posts sin `user` | 13 de 2.687, todos `product_type: 'ad'` | captura |
-| Colecciones | cada item trae `saved_collection_ids`. La pertenencia viene en el feed; los nombres no | captura |
-| Cantidad de guardados | más de 2.687. La captura se detuvo después de 4 scrolls sin respuestas nuevas, pero la última respuesta decía `more_available: true` | captura |
-| Sin ventana | funciona con `headless: true` y `channel: 'chromium'`: 4 páginas, incluida la primera | captura sin ventana, 3 scrolls |
-| Re-guardado | **pendiente**: requiere que el autor saque un post de guardados y lo vuelva a guardar | — |
-| Modelo | `bge-m3`: 1024 dimensiones, vectores ya normalizados | spike de embeddings |
-| Latencia | carga en frío 1,9 s; con el modelo cargado, p50 71 ms y p95 82 ms (20 queries); lote de 32 captions reales con texto alternativo ≈ 10,5 s (2.687 posts en 887 s) | spike de embeddings |
-| Precalentamiento | si se aborta la request durante la carga en frío, Ollama **cancela** la carga, y la llamada siguiente vuelve a tardar 1,9 s. `embed([''])` responde 200 | spike de embeddings |
-| Calidad | queries específicas, como "herramientas OSINT", "componentes de UI para React" o "convertir una web en una API": 10 de 10 resultados relevantes, con coseno de 0,57 a 0,71. Queries vagas: "dashboard" da 2 o 3 relevantes en el top 10, con coseno ≈ 0,49–0,54. "Librería para crear un calendario" mezcla librerías de código con librerías de libros, con coseno ≈ 0,50–0,56, y un post de React con "calendarios" aparece en otra query pero no en esta | spike de calidad, 2.687 posts |
+| URL pattern | `https://www.instagram.com/api/v1/feed/saved/posts/`, and the following pages with `?max_id=<cursor>` | headed capture: 128 pages |
+| Body format | plain JSON, `application/json; charset=utf-8`, no prefix | capture |
+| First page | arrives as its own request (without `max_id`) and the listener captures it. It does **not** come inside the HTML. | capture |
+| Items per page | 21 | capture |
+| End signal | `more_available` (boolean) + `next_max_id` on the root object | capture |
+| Field paths | `items[].media.code` (shortcode), `.caption.text` (may be missing), `.user.username`, `.user.full_name`, `.taken_at` (epoch in seconds), `.media_type` (1 image, 2 video, 8 carousel), `.product_type` (`clips`, `feed`, `carousel_container`, `igtv`, `ad`), `.image_versions2.candidates[]` (`width`, `height`, `url`), `.carousel_media[].accessibility_caption`, `.accessibility_caption` | capture |
+| Alternative text | 624 of 632 carousels have it on their images; at the post level, only 30 of 2,687 | capture |
+| Captions | 129 empty and 258 under 30 characters (out of 2,687) | capture |
+| Posts without `user` | 13 of 2,687, all `product_type: 'ad'` | capture |
+| Collections | each item has `saved_collection_ids`. Membership comes in the feed; names do not | capture |
+| Number of saved posts | more than 2,687. The capture stopped after 4 scrolls with no new responses, but the last response said `more_available: true` | capture |
+| Headless | works with `headless: true` and `channel: 'chromium'`: 4 pages, including the first | headless capture, 3 scrolls |
+| Re-save | **pending**: requires the author to remove a post from saved and save it again | — |
+| Model | `bge-m3`: 1024 dimensions, vectors already normalized | embeddings spike |
+| Latency | cold load 1.9 s; with the model loaded, p50 71 ms and p95 82 ms (20 queries); batch of 32 real captions with alternative text ≈ 10.5 s (2,687 posts in 887 s) | embeddings spike |
+| Warm-up | if the request is aborted during the cold load, Ollama **cancels** the load, and the next call takes 1.9 s again. `embed([''])` returns 200 | embeddings spike |
+| Quality | specific queries, such as "herramientas OSINT", "componentes de UI para React" or "convertir una web en una API": 10 of 10 relevant results, with cosine from 0.57 to 0.71. Vague queries: "dashboard" gives 2 or 3 relevant results in the top 10, with cosine ≈ 0.49–0.54. "Librería para crear un calendario" mixes code libraries with bookstores (Spanish "librería" means both), with cosine ≈ 0.50–0.56, and a React post with "calendarios" shows up in another query but not in this one | quality spike, 2,687 posts |
 
-**Decisiones que salen de esto:**
+**Decisions that come out of this:**
 
-*   **`SEARCH_MODE = 'single'`:** el p95 de 82 ms queda muy debajo del umbral de 200 ms.
-*   **`HEADLESS = true` y `BROWSER_CHANNEL = 'chromium'`.**
-*   **`MIN_COSINE`:** arranca en 0,52 y se ajusta con `npm run eval`. Es una hipótesis: en la muestra, lo relevante dio 0,57 o más y el ruido quedó cerca de 0,50.
-*   **FTS5 se mantiene** (no se adopta la Alternativa H). Las queries vagas fallan solo con embeddings, y la palabra exacta ("calendario") aparece en posts que la parte semántica no rankea arriba.
-*   **Posts sin `user`:** el adapter usa `author.handle = 'desconocido'` en lugar de lanzar `AdaptError`. Así esos 13 anuncios no cuentan como fallo en cada corrida.
-*   **Embeddings del primer sync:** el sync completo tarda unos 15 minutos con 2.700 posts. Por eso conviene correr `embedPending` al final del sync, como ya dice el diseño, y no por página.
-*   **Tope de la grilla web (medido en el paso 2, 2026-11-21):** la grilla pide exactamente 128 páginas (2.687 posts) y deja de pedir, con `more_available: true`, sin requests fallidas ni errores de JS; End y scroll arriba/abajo no la destraban. Una request con el último cursor devolvió la página 129 (21 posts, `more_available: true`). Que el tope sea de 128 páginas del cliente es a validar (visto dos veces, sin aislar). **Decisión del autor: sync híbrido** (ver ítem 22b): captura pasiva mientras la grilla pida, y cuando se traba con `more_available: true`, la corrida pide cada página siguiente desde la misma página con `fetch` y los headers de la última request de la grilla. Reabre la Alternativa A solo para la cola del historial; si Instagram cambia esos headers, esa parte termina con error y no se pierde nada.
-*   **La parada temprana confirma la regla de fin del feed:** con la regla vieja de "N scrolls sin respuesta", el historial se habría marcado completo con posts faltantes. La causa de la parada queda a validar (límite de Instagram, la grilla o el tiempo de espera). En el sync, un timeout termina la corrida con error y la siguiente sigue desde donde quedó.
+*   **`SEARCH_MODE = 'single'`:** the 82 ms p95 is well below the 200 ms threshold.
+*   **`HEADLESS = true` and `BROWSER_CHANNEL = 'chromium'`.**
+*   **`MIN_COSINE`:** starts at 0.52 and is tuned with `npm run eval`. It is a hypothesis: in the sample, relevant results scored 0.57 or more and noise stayed around 0.50.
+*   **FTS5 stays** (Alternative H is not adopted). Vague queries fail with embeddings alone, and the exact word ("calendario") appears in posts that the semantic part does not rank near the top.
+*   **Posts without `user`:** the adapter uses `author.handle = 'desconocido'` instead of throwing `AdaptError`. That way those 13 ads do not count as a failure on every run.
+*   **First sync embeddings:** the full sync takes about 15 minutes with 2,700 posts. That is why it makes sense to run `embedPending` at the end of the sync, as the design already says, and not per page.
+*   **Web grid cap (measured in step 2, 2026-11-21):** the grid requests exactly 128 pages (2,687 posts) and stops requesting, with `more_available: true`, with no failed requests or JS errors; End and scrolling up/down do not unstick it. A request with the last cursor returned page 129 (21 posts, `more_available: true`). Whether the cap is 128 pages on the client side is to be validated (seen twice, not isolated). **Author's decision: hybrid sync** (see item 22b): passive capture while the grid keeps requesting, and when it gets stuck with `more_available: true`, the run requests each following page from the same page with `fetch` and the headers of the grid's last request. This reopens Alternative A only for the tail of the history; if Instagram changes those headers, that part ends with an error and nothing is lost.
+*   **The early stop confirms the end-of-feed rule:** with the old "N scrolls with no response" rule, the history would have been marked complete with posts missing. The cause of the stop is to be validated (an Instagram limit, the grid, or the wait time). In the sync, a timeout ends the run with an error and the next one picks up where it left off.
 
-**Fixtures:** los cuerpos de las respuestas capturadas están en el scratchpad de la sesión, sin cookies. Al hacer el scaffold, de ahí se recortan `image.json`, `carousel.json`, `reel.json`, `page.json` y `last-page.json`. `last-page.json` todavía no se capturó, porque la captura no llegó al final: se arma recortando una página y poniendo `more_available: false`. El HAR, que tenía cookies, ya se borró.
+**Fixtures:** the bodies of the captured responses are in the session's scratchpad, without cookies. When scaffolding, `image.json`, `carousel.json`, `reel.json`, `page.json` and `last-page.json` are trimmed from there. `last-page.json` has not been captured yet, because the capture did not reach the end: it is built by trimming a page and setting `more_available: false`. The HAR, which had cookies, has already been deleted.
 
-### Resultado del spike de LinkedIn
+### LinkedIn spike results
 
-Medido el 2026-11-23 con la cuenta real: una captura con ventana (4 páginas, con "Mostrar más resultados" a mano) y un recorrido sin ventana hasta el final.
+Measured on 2026-11-23 with the real account: one headed capture (4 pages, clicking "Mostrar más resultados" (Show more results) by hand) and one headless walk to the end.
 
-| Ítem | Valor | Fuente |
+| Item | Value | Source |
 |---|---|---|
-| Página de guardados | `https://www.linkedin.com/my-items/saved-posts/` (no necesita usuario) | captura |
-| Patrón de URL | `/voyager/api/graphql?variables=(start:N,paginationToken:T,query:(flagshipSearchIntent:SEARCH_MY_ITEMS_SAVED_POSTS))&queryId=voyagerSearchDashClusters.<hash>`. La primera página no trae `paginationToken` | captura |
-| Formato del cuerpo | JSON normalizado (`application/vnd.linkedin.normalized+json+2.1`): `data.data.searchDashClustersByAll` con `elements[].items[].item['*entityResult']`, que referencian objetos de `included` por `entityUrn`. El orden de guardado es el de `elements`, no el de `included` | captura |
-| Primera página | llega como request propia al cargar la página, no dentro del HTML | captura |
-| Items por página | hasta 10; varias páginas traen 7 a 9 | recorrido |
-| Señal de fin | la página siguiente a la última trae `elements: []`, `paginationToken: ""` y `paging.total: 0` | recorrido: 118 páginas |
-| Cantidad de guardados | 1.126, sin repetidos, de 2022-10 a 2026-11 | recorrido |
-| Tipos | 1.124 `urn:li:activity` (posts) y 2 `urn:li:article` (enlaces guardados, sin autor) | recorrido |
-| Rutas de los campos | `trackingUrn` (id), `title.text` (nombre del autor), `summary.text` (texto completo del post), `entityEmbeddedObject.showPlayButton` (video), `.image.attributes[].detailData.vectorImage` (`rootUrl` + `artifacts[].fileIdentifyingUrlPathSegment`, `width`), `.title.text` y `.primarySubtitle.text` (título y dominio de la vista previa de un link) | captura |
-| Fecha | no viene fecha absoluta, solo "1 semana". Los 41 bits altos del id de la actividad son el epoch en ms: coincidió con la etiqueta relativa de los 40 posts revisados | captura |
-| Errores parciales | todas las páginas traen `errors` de GraphQL sobre un campo de metadata; se ignoran | recorrido |
-| Error del servidor | en un sync, en `start:160`, llegó HTTP 200 con `metadata.blockedQueryError` ("¡Es culpa nuestra!") y sin token. En el recorrido del spike (pausas de 1,5 a 3 s) no pasó | sync |
-| Adapter | las 1.126 se adaptan sin fallos: 480 videos, 527 imágenes, 119 de solo texto; 3 sin texto ni vista previa | adapter contra el recorrido |
+| Saved posts page | `https://www.linkedin.com/my-items/saved-posts/` (does not need the username) | capture |
+| URL pattern | `/voyager/api/graphql?variables=(start:N,paginationToken:T,query:(flagshipSearchIntent:SEARCH_MY_ITEMS_SAVED_POSTS))&queryId=voyagerSearchDashClusters.<hash>`. The first page has no `paginationToken` | capture |
+| Body format | normalized JSON (`application/vnd.linkedin.normalized+json+2.1`): `data.data.searchDashClustersByAll` with `elements[].items[].item['*entityResult']`, which reference objects in `included` by `entityUrn`. Save order is the order of `elements`, not of `included` | capture |
+| First page | arrives as its own request when the page loads, not inside the HTML | capture |
+| Items per page | up to 10; several pages have 7 to 9 | walk |
+| End signal | the page after the last one has `elements: []`, `paginationToken: ""` and `paging.total: 0` | walk: 118 pages |
+| Number of saved posts | 1,126, no duplicates, from 2022-10 to 2026-11 | walk |
+| Types | 1,124 `urn:li:activity` (posts) and 2 `urn:li:article` (saved links, no author) | walk |
+| Field paths | `trackingUrn` (id), `title.text` (author name), `summary.text` (full post text), `entityEmbeddedObject.showPlayButton` (video), `.image.attributes[].detailData.vectorImage` (`rootUrl` + `artifacts[].fileIdentifyingUrlPathSegment`, `width`), `.title.text` and `.primarySubtitle.text` (title and domain of a link preview) | capture |
+| Date | no absolute date comes in, only "1 semana" (1 week). The top 41 bits of the activity id are the epoch in ms: it matched the relative label on the 40 posts checked | capture |
+| Partial errors | every page has GraphQL `errors` about a metadata field; they are ignored | walk |
+| Server error | in one sync, at `start:160`, HTTP 200 arrived with `metadata.blockedQueryError` ("¡Es culpa nuestra!") and no token. It did not happen in the spike walk (pauses of 1.5 to 3 s) | sync |
+| Adapter | all 1,126 adapt without failures: 480 videos, 527 images, 119 text-only; 3 with no text or preview | adapter against the walk |
 
-**Decisiones que salen de esto:**
+**Decisions that come out of this:**
 
-*   **`paging: 'scroll'` en LinkedIn, igual que Instagram:** la página de guardados es de scroll infinito; sin ventana, cada scroll con la rueda hizo que la página pidiera las 10 siguientes (4 de 4). La página pide `start:0` dos veces al cargar; la segunda cuenta como posts conocidos. Si la grilla deja de pedir, se usa el mismo respaldo híbrido de Instagram, con `csrf-token` entre los headers copiados (solo en memoria).
-*   **`TransientFeedError`:** con `blockedQueryError`, el sync pide esa misma página por su cuenta a los 10, 30 y 60 s, y desde ahí sigue pidiendo las páginas él mismo, como en el respaldo híbrido. Si los tres reintentos fallan, termina con error.
-*   **Ids:** las actividades usan el número; los enlaces guardados, `article-<número>`, para que no choquen. La URL es `https://www.linkedin.com/feed/update/<urn>/`.
-*   **Autor:** LinkedIn no trae el nombre de usuario de la persona (solo un id de perfil opaco), así que `handle` es el nombre visible. En los enlaces guardados es el dominio.
-*   **Tipos `article` y `document`:** no se agregan. Los posts con vista previa de un link quedan como `image` y el título y el dominio van a `altText`, así se pueden buscar. Ningún post del recorrido se distinguió como documento o carrusel.
+*   **`paging: 'scroll'` on LinkedIn, same as Instagram:** the saved posts page uses infinite scroll; headless, each mouse-wheel scroll made the page request the next 10 (4 of 4). The page requests `start:0` twice on load; the second one counts as known posts. If the grid stops requesting, the same hybrid fallback as Instagram is used, with `csrf-token` among the copied headers (in memory only).
+*   **`TransientFeedError`:** with `blockedQueryError`, the sync requests that same page on its own after 10, 30 and 60 s, and from there keeps requesting the pages itself, as in the hybrid fallback. If all three retries fail, it ends with an error.
+*   **Ids:** activities use the number; saved links use `article-<number>`, so they do not collide. The URL is `https://www.linkedin.com/feed/update/<urn>/`.
+*   **Author:** LinkedIn does not include the person's username (only an opaque profile id), so `handle` is the display name. For saved links it is the domain.
+*   **`article` and `document` types:** not added. Posts with a link preview stay as `image`, and the title and domain go into `altText`, so they can be searched. No post in the walk stood out as a document or carousel.
 
 ## Critical User Journeys (CUJs)
 
-### CUJ 1: Primer sync
+### CUJ 1: First sync
 
-*   **Given**: el repo instalado, Ollama corriendo con el modelo bajado y ninguna sesión guardada en `data/.session/`.
-*   **When**: corrés `npm run sync -- instagram --login`, iniciás sesión a mano en la ventana que se abre y después corrés `npm run sync -- instagram --limit 30`.
+*   **Given**: the repo installed, Ollama running with the model downloaded, and no session saved in `data/.session/`.
+*   **When**: you run `npm run sync -- instagram --login`, log in by hand in the window that opens, and then run `npm run sync -- instagram --limit 30`.
 *   **Then**:
-    *   Quedan 30 posts en la base, cada uno con texto, autor, URL y miniatura en `data/media/`, y con su embedding.
-    *   La consola imprime una línea de resumen con nuevos, salteados, fallos y embeddings pendientes.
-    *   No quedó guardada ninguna credencial, solo la sesión del navegador.
+    *   There are 30 posts in the database, each with text, author, URL and a thumbnail in `data/media/`, and with its embedding.
+    *   The console prints a summary line with new, skipped, failed and pending embeddings.
+    *   No credential was stored, only the browser session.
 
-### CUJ 2: Encontrar un recurso olvidado
+### CUJ 2: Find a forgotten resource
 
-*   **Given**: varios cientos de posts importados, entre ellos uno en inglés sobre un componente de calendario para React.
-*   **When**: abrís la app y escribís "librería para crear un calendario".
+*   **Given**: several hundred posts imported, among them one in English about a calendar component for React.
+*   **When**: you open the app and type "librería para crear un calendario".
 *   **Then**:
-    *   Los resultados aparecen mientras escribís. Con dos velocidades (`SEARCH_MODE = 'two-speed'`), primero llegan los de palabra clave y después se suman los semánticos. Con una sola, llegan todos juntos.
-    *   El post del calendario aparece entre los primeros 10.
-    *   Cada card muestra la miniatura, el autor, un extracto del texto y una etiqueta que dice si el resultado vino por palabra clave o por significado.
-    *   Al hacer clic se abre el post original en Instagram.
+    *   Results appear as you type. With two speeds (`SEARCH_MODE = 'two-speed'`), keyword results arrive first and semantic ones are added afterwards. With a single speed, they all arrive together.
+    *   The calendar post appears in the top 10.
+    *   Each card shows the thumbnail, the author, an excerpt of the text and a label that says whether the result came from a keyword or from meaning.
+    *   Clicking opens the original post on Instagram.
 
-### CUJ 3: Sync después de guardar posts nuevos
+### CUJ 3: Sync after saving new posts
 
-*   **Given**: el historial ya importado y 12 posts nuevos guardados en Instagram desde el último sync.
-*   **When**: corrés `npm run sync -- instagram`.
+*   **Given**: the history already imported and 12 new posts saved on Instagram since the last sync.
+*   **When**: you run `npm run sync -- instagram`.
 *   **Then**:
-    *   Entran los 12 posts nuevos.
-    *   El recorrido para al llegar al watermark de la última corrida completa.
-    *   Los posts nuevos quedan primeros en el orden de guardado.
+    *   The 12 new posts come in.
+    *   The walk stops when it reaches the watermark of the last complete run.
+    *   The new posts end up first in save order.
 
-### CUJ 4: Sync interrumpido
+### CUJ 4: Interrupted sync
 
-*   **Given**: un sync en curso que guardó parte de los posts nuevos.
-*   **When**: el proceso se corta (Ctrl+C, se cierra el navegador o se cae la red) y después lo volvés a correr.
+*   **Given**: a sync in progress that saved part of the new posts.
+*   **When**: the process is cut off (Ctrl+C, the browser closes or the network drops) and then you run it again.
 *   **Then**:
-    *   La segunda corrida importa los posts que faltaban.
-    *   El total coincide con el de una corrida sin cortes.
-    *   No hay duplicados.
+    *   The second run imports the posts that were missing.
+    *   The total matches that of a run with no interruptions.
+    *   There are no duplicates.
 
-### CUJ 5: Borrar un post de la app
+### CUJ 5: Delete a post from the app
 
-*   **Given**: un post importado que ya no te interesa.
-*   **When**: lo borrás desde la UI y después corrés un sync.
+*   **Given**: an imported post you are no longer interested in.
+*   **When**: you delete it from the UI and then run a sync.
 *   **Then**:
-    *   El post desaparece de los resultados y su miniatura se borra de `data/media/`.
-    *   El sync no lo vuelve a importar.
-    *   En Instagram sigue guardado.
+    *   The post disappears from the results and its thumbnail is deleted from `data/media/`.
+    *   The sync does not import it again.
+    *   It stays saved on Instagram.
 
-### CUJ 6: Ollama no disponible
+### CUJ 6: Ollama unavailable
 
-*   **Given**: Ollama apagado.
-*   **When**: corrés un sync y después buscás.
+*   **Given**: Ollama turned off.
+*   **When**: you run a sync and then search.
 *   **Then**:
-    *   El sync guarda los posts sin embedding y avisa en el resumen cuántos quedaron pendientes.
-    *   La búsqueda funciona solo por palabra clave y la UI avisa que la búsqueda semántica no está disponible.
-    *   Cuando Ollama vuelve, `npm run embed` completa los embeddings que faltan.
+    *   The sync stores the posts without embeddings and reports in the summary how many are pending.
+    *   Search works by keyword only and the UI warns that semantic search is unavailable.
+    *   When Ollama is back, `npm run embed` fills in the missing embeddings.
 
 ## Technical Plan (Architecture)
 
-### Componentes
+### Components
 
-Cuatro entradas de Node comparten un solo archivo SQLite (`data/app.db`):
+Four Node entry points share a single SQLite file (`data/app.db`):
 
-1. **`npm run sync`** (`scripts/sync.ts`). Abre Chromium con Playwright, captura los guardados, los guarda y calcula los embeddings. Se corre a mano.
-2. **`npm run embed`** (`scripts/embed.ts`). Completa los embeddings que faltan o que son de otro modelo.
-3. **`npm run readapt`** (`scripts/readapt.ts`). Vuelve a correr el adapter sobre `raw_json` cuando cambia `ADAPTER_VERSION`, sin abrir el navegador.
-4. **Servidor Astro** (`output: 'server'`, `@astrojs/node` en modo `standalone`, escuchando en `127.0.0.1`). Sirve la UI, la API de búsqueda, el borrado y las miniaturas.
+1. **`npm run sync`** (`scripts/sync.ts`). Opens Chromium with Playwright, captures the saved posts, stores them and computes the embeddings. Run by hand.
+2. **`npm run embed`** (`scripts/embed.ts`). Fills in the embeddings that are missing or that belong to another model.
+3. **`npm run readapt`** (`scripts/readapt.ts`). Reruns the adapter over `raw_json` when `ADAPTER_VERSION` changes, without opening the browser.
+4. **Astro server** (`output: 'server'`, `@astrojs/node` in `standalone` mode, listening on `127.0.0.1`). Serves the UI, the search API, deletion and thumbnails.
 
-Los tres CLI escriben en la base. El servidor solo escribe al borrar.
+The three CLIs write to the database. The server only writes when deleting.
 
-Ollama corre aparte como servicio local (`http://127.0.0.1:11434`). Lo usan los dos procesos: el sync para los embeddings de los posts y el servidor para el de cada query.
+Ollama runs separately as a local service (`http://127.0.0.1:11434`). Both processes use it: the sync for the posts' embeddings and the server for each query's embedding.
 
-**Identidad de un post.** `externalId` es el shortcode del post (`DdMr42mADae`, de `/p/<code>/` o `/reel/<code>/`). Es estable, aparece en la URL pública y es el único dato que comparte con la exportación oficial de Instagram, que queda para una fase posterior (ver Future Improvements).
+**Post identity.** `externalId` is the post's shortcode (`DdMr42mADae`, from `/p/<code>/` or `/reel/<code>/`). It is stable, appears in the public URL and is the only piece of data it shares with Instagram's official export, which is left for a later phase (see Future Improvements).
 
-**La exportación oficial no forma parte del MVP.** Lo que se midió en ella (2026-11-15) sirve para la fase posterior:
+**The official export is not part of the MVP.** What was measured in it (2026-11-15) is useful for the later phase:
 
-- `saved_posts.html`: 1.163 posts del último año, con URL, caption, autor y fecha.
-- `saved_collections.html`: 12 colecciones con 316 posts. No hay ID de colección y dos colecciones se llaman igual.
+- `saved_posts.html`: 1,163 posts from the last year, with URL, caption, author and date.
+- `saved_collections.html`: 12 collections with 316 posts. There is no collection ID and two collections have the same name.
 
-La verificación de que el primer backfill no dejó huecos se hace **una vez**, con un script descartable en el scratchpad. El script compara los shortcodes de `data/export/saved_posts.html` con los de la base.
+Checking that the first backfill left no gaps is done **once**, with a throwaway script in the scratchpad. The script compares the shortcodes in `data/export/saved_posts.html` with those in the database.
 
 ```mermaid
 flowchart LR
   subgraph Sync["npm run sync (CLI)"]
-    PW["Playwright<br/>perfil data/.session"] -->|"page.on('response')<br/>JSON de guardados"| CL["instagram/client.ts<br/>extrae items"]
+    PW["Playwright<br/>profile data/.session"] -->|"page.on('response')<br/>saved posts JSON"| CL["instagram/client.ts<br/>extracts items"]
     CL --> AD["instagram/adapter.ts<br/>item → PostDraft"]
-    AD --> RUN["sync/browser.ts + sync/run.ts<br/>fase async: adapt + miniatura<br/>fase sync: orden, insert, watermark"]
+    AD --> RUN["sync/browser.ts + sync/run.ts<br/>async phase: adapt + thumbnail<br/>sync phase: order, insert, watermark"]
     RUN -->|"context.request"| MEDIA[("data/media/")]
     RUN --> EMB1["embeddings/ollama.ts"]
   end
@@ -234,12 +234,12 @@ flowchart LR
     EMBCLI["scripts/embed.ts"] --> EMB1
     READ["scripts/readapt.ts<br/>raw_json → adapt"] --> REPO1
   end
-  subgraph Server["Servidor Astro (127.0.0.1)"]
-    MW["middleware.ts<br/>chequeo de Host + warm()"] --> UI
+  subgraph Server["Astro server (127.0.0.1)"]
+    MW["middleware.ts<br/>Host check + warm()"] --> UI
     MW --> API
-    UI["index.astro + componentes"] -->|"fetch con debounce"| API["api/search.ts"]
-    API --> HY["search/hybrid.ts<br/>FTS + vectores + RRF"]
-    HY --> VI["search/vector-index.ts<br/>matriz en memoria"]
+    UI["index.astro + components"] -->|"debounced fetch"| API["api/search.ts"]
+    API --> HY["search/hybrid.ts<br/>FTS + vectors + RRF"]
+    HY --> VI["search/vector-index.ts<br/>in-memory matrix"]
     HY --> EMB2["embeddings/ollama.ts"]
     DEL["api/posts/[id].ts<br/>DELETE"] --> REPO2
     MED["media/[...path].ts"] --> MEDIA
@@ -247,175 +247,175 @@ flowchart LR
   RUN --> REPO1["PostRepository"] --> DB[("data/app.db<br/>WAL")]
   HY --> REPO2["PostRepository"] --> DB
   VI --> REPO2
-  EMB1 & EMB2 --> OLL["Ollama<br/>modelo fijo"]
+  EMB1 & EMB2 --> OLL["Ollama<br/>fixed model"]
 ```
 
-Patrones:
+Patterns:
 
-- **Adapter:** `instagram/adapter.ts` convierte un item crudo en un `PostDraft`.
-- **Strategy:** la interfaz `Source` define `name`, `extractItems(json)` y `adapt(item): PostDraft`, más las constantes de navegación. La fuente dice qué URL abrir y qué respuestas escuchar, y `sync/browser.ts` hace el recorrido. Ver Alternativa J para el costo con LinkedIn.
-- **Registry:** un objeto literal `{ instagram }`.
-- **Repository:** `PostRepository` es el único lugar con SQL.
-- **Singleton:** `src/db/client.ts` exporta la conexión.
+- **Adapter:** `instagram/adapter.ts` turns a raw item into a `PostDraft`.
+- **Strategy:** the `Source` interface defines `name`, `extractItems(json)` and `adapt(item): PostDraft`, plus the navigation constants. The source says which URL to open and which responses to listen to, and `sync/browser.ts` does the walk. See Alternative J for the cost with LinkedIn.
+- **Registry:** an object literal `{ instagram }`.
+- **Repository:** `PostRepository` is the only place with SQL.
+- **Singleton:** `src/db/client.ts` exports the connection.
 
-### Modelo de datos
+### Data model
 
-`src/domain/post.ts` define los tipos del dominio. Las firmas exactas están en el ítem 11 del plan detallado.
+`src/domain/post.ts` defines the domain types. The exact signatures are in item 11 of the detailed plan.
 
-- **`PostDraft`:** lo que devuelve el adapter. Tiene `source`, `externalId` (el shortcode), `url`, `author { handle, name? }`, `text` (el caption), `altText` (los `accessibility_caption` unidos), `mediaType`, `thumbnailUrl`, `publishedAt` y `raw`. No tiene nada que dependa de la corrida.
-- **`Post`:** `PostDraft` más los campos de la corrida y del estado local: `id` (`source:externalId`), `thumbnailPath`, `savedOrder`, `importedAt`, `deletedAt` y `adapterVersion`.
-- **`SourceName`:** `'instagram' | 'linkedin'`, con LinkedIn sin implementar.
+- **`PostDraft`:** what the adapter returns. It has `source`, `externalId` (the shortcode), `url`, `author { handle, name? }`, `text` (the caption), `altText` (the `accessibility_caption` values joined), `mediaType`, `thumbnailUrl`, `publishedAt` and `raw`. It has nothing that depends on the run.
+- **`Post`:** `PostDraft` plus the run and local-state fields: `id` (`source:externalId`), `thumbnailPath`, `savedOrder`, `importedAt`, `deletedAt` and `adapterVersion`.
+- **`SourceName`:** `'instagram' | 'linkedin'`, with LinkedIn not implemented.
 - **`MediaType`:** `'image' | 'video' | 'carousel' | 'text'`.
-- **`Filters`** y **`SearchResultDto`:** los contratos de la API (ver Búsqueda).
+- **`Filters`** and **`SearchResultDto`:** the API contracts (see Search).
 
-Tablas (SQLite, `journal_mode = WAL`):
+Tables (SQLite, `journal_mode = WAL`):
 
-**`posts`** (índice en `saved_order`; índices en `author_handle` y `media_type` para los filtros):
+**`posts`** (index on `saved_order`; indexes on `author_handle` and `media_type` for the filters):
 
-| Columna | Tipo (Drizzle) | Null | Notas |
+| Column | Type (Drizzle) | Null | Notes |
 |---|---|---|---|
-| `id` | `text` PK | no | `source:external_id`. Es la única clave. |
+| `id` | `text` PK | no | `source:external_id`. It is the only key. |
 | `source` | `text` | no | `SourceName`. |
-| `external_id` | `text` | no | El shortcode. |
+| `external_id` | `text` | no | The shortcode. |
 | `url` | `text` | no | |
 | `author_handle` | `text` | no | |
-| `author_name` | `text` | sí | |
-| `text` | `text` | no | El caption; `''` si viene vacío. |
-| `alt_text` | `text` | no | `''` si no viene. |
+| `author_name` | `text` | yes | |
+| `text` | `text` | no | The caption; `''` if it comes in empty. |
+| `alt_text` | `text` | no | `''` if missing. |
 | `media_type` | `text` | no | `MediaType`. |
-| `thumbnail_url` | `text` | sí | La última URL vista; se usa para reintentar. |
-| `thumbnail_path` | `text` | sí | Relativa a `MEDIA_DIR`. |
-| `published_at` | `integer({ mode: 'timestamp_ms' })` | sí | |
-| `saved_order` | `integer` | no | Ver Sync. |
+| `thumbnail_url` | `text` | yes | The last URL seen; used for retries. |
+| `thumbnail_path` | `text` | yes | Relative to `MEDIA_DIR`. |
+| `published_at` | `integer({ mode: 'timestamp_ms' })` | yes | |
+| `saved_order` | `integer` | no | See Sync. |
 | `imported_at` | `integer({ mode: 'timestamp_ms' })` | no | |
-| `deleted_at` | `integer({ mode: 'timestamp_ms' })` | sí | Borrado lógico. |
-| `raw_json` | `text` | no | El item tal como llegó. |
-| `adapter_version` | `integer` | no | `readapt` procesa solo los posts con una versión menor que `ADAPTER_VERSION`. |
-| `embedding` | `blob({ mode: 'buffer' })` | sí | `Float32` normalizado. |
-| `embedding_model` | `text` | sí | |
+| `deleted_at` | `integer({ mode: 'timestamp_ms' })` | yes | Soft delete. |
+| `raw_json` | `text` | no | The item as it arrived. |
+| `adapter_version` | `integer` | no | `readapt` processes only posts with a version lower than `ADAPTER_VERSION`. |
+| `embedding` | `blob({ mode: 'buffer' })` | yes | Normalized `Float32`. |
+| `embedding_model` | `text` | yes | |
 
-**`posts_fts`:** `post_id UNINDEXED`, `text`, `alt_text`, `author` (`author_handle + ' ' + author_name`). Es una FTS5 común, sin contenido externo, con `tokenize='unicode61 remove_diacritics 2'`. Solo escribe ahí `PostRepository`, en la misma transacción que `posts`. Los posts borrados se sacan de esta tabla.
+**`posts_fts`:** `post_id UNINDEXED`, `text`, `alt_text`, `author` (`author_handle + ' ' + author_name`). It is a regular FTS5 table, without external content, with `tokenize='unicode61 remove_diacritics 2'`. Only `PostRepository` writes to it, in the same transaction as `posts`. Deleted posts are removed from this table.
 
-**`sync_state`:** una fila por fuente.
+**`sync_state`:** one row per source.
 
-| Columna | Tipo (Drizzle) | Null |
+| Column | Type (Drizzle) | Null |
 |---|---|---|
 | `source` | `text` PK | no |
-| `watermark_external_id` | `text` | sí |
+| `watermark_external_id` | `text` | yes |
 | `backfill_complete` | `integer({ mode: 'boolean' })` | no (default `false`) |
-| `last_run_at` | `integer({ mode: 'timestamp_ms' })` | sí |
-| `last_status` | `text` (`'ok' \| 'limit' \| 'error'`) | sí |
-| `last_error` | `text` | sí |
+| `last_run_at` | `integer({ mode: 'timestamp_ms' })` | yes |
+| `last_status` | `text` (`'ok' \| 'limit' \| 'error'`) | yes |
+| `last_error` | `text` | yes |
 
-No hay foreign keys: no hay tablas relacionadas en el MVP. El schema de las tablas comunes vive en Drizzle (`src/db/schema.ts`). `posts_fts` va en una migración custom de SQL (`drizzle-kit generate --custom --name=fts`), porque Drizzle no declara tablas virtuales. Las migraciones se aplican con `migrate()` al abrir la conexión. No se usa `drizzle-kit push`.
+There are no foreign keys: there are no related tables in the MVP. The schema of the regular tables lives in Drizzle (`src/db/schema.ts`). `posts_fts` goes in a custom SQL migration (`drizzle-kit generate --custom --name=fts`), because Drizzle does not declare virtual tables. Migrations are applied with `migrate()` when the connection opens. `drizzle-kit push` is not used.
 
-### Sync: un recorrido desde arriba con watermark
+### Sync: a walk from the top with a watermark
 
-**Términos.**
+**Terms.**
 
-- **Watermark:** el `externalId` del primer post visto en la última corrida que terminó en el watermark anterior o en el fin del feed. Marca hasta dónde ya se recorrió el feed sin huecos.
-- **Backfill:** importar el historial, desde los posts más viejos del feed hasta el primer post ya conocido.
+- **Watermark:** the `externalId` of the first post seen in the last run that ended at the previous watermark or at the end of the feed. It marks how far the feed has already been walked with no gaps.
+- **Backfill:** importing the history, from the oldest posts in the feed up to the first already-known post.
 
-**Pasos de cada corrida de `npm run sync -- instagram [--limit N] [--login] [--full]`:**
+**Steps of each run of `npm run sync -- instagram [--limit N] [--login] [--full]`:**
 
-1. **Abrir el navegador.** `scripts/sync.ts` abre Chromium con `chromium.launchPersistentContext(SESSION_DIR, { headless, channel: BROWSER_CHANNEL })` y lo cierra en un `finally`.
-   - Con `--login`, la ventana es visible: el CLI espera a que inicies sesión y termina sin importar nada.
-   - Sin `--login`, `headless` toma el valor de `HEADLESS`, que fija el paso 0.
-2. **Registrar el listener y abrir la página de guardados.** El listener `page.on('response')` se registra **antes** de `page.goto`, para no perder la primera respuesta. La URL exacta sale del paso 0. Si la página redirige a login o a una verificación (`challenge`), el CLI sale con el código 2 y el mensaje "sesión vencida, corré `--login`".
-3. **Capturar.** El listener filtra las respuestas por el patrón de URL que confirme el paso 0. Cada respuesta se lee con `response.text()` y se limpia según el formato que mida el paso 0 (por ejemplo, un prefijo `for (;;);`). Después se parsea, y `source.extractItems(json)` devuelve `{ items, hasMore }`. Si falta la lista de items o la señal de fin, `extractItems` **lanza `FeedError`**. Nunca devuelve `hasMore: false` por omisión.
-4. **Procesar cada página en dos fases: primero escribir, después descargar.** Los items se procesan en orden, del más nuevo al más viejo.
-   - **Fase sync, en una sola transacción de `better-sqlite3` por página.** `processItems` hace lo siguiente para cada item:
-     - Obtiene el id con `source.externalIdOf(item)`. Si no puede, cuenta un fallo del adapter y sigue con el siguiente.
-     - Si ese id es el watermark, `backfill_complete` es verdadero y no se pasó `--full`, la corrida **termina bien**.
-     - Si el post ya es conocido (existe, incluidos los borrados), se saltea.
-     - Si no es conocido, `adapt(item)` devuelve el borrador. Si falta un campo obligatorio, lanza `AdaptError`; ese item cuenta como fallo y la corrida sigue. Si el borrador está bien, se calcula `saved_order` (ver abajo) y el post se inserta en `posts` y en `posts_fts` con `thumbnail_path = NULL`.
-     - Si los posts nuevos llegan a `--limit`, la corrida **termina cortada por el límite**.
-     - Al terminar, devuelve las miniaturas pendientes: las de los posts recién insertados y las de los conocidos **no borrados** que todavía no tienen una.
-   - **Fase async, fuera de la transacción.** Descarga las miniaturas pendientes con `context.request`, que comparte las cookies de la sesión, usando la URL que trae esta respuesta. Cada una queda en `data/media/instagram_<externalId>.<ext>` y se guarda con `setThumbnail`. Si una descarga falla, ese post queda sin miniatura.
-   - **Por qué este orden.**
-     - La transacción no contiene nada asincrónico: better-sqlite3 rechaza una función de transacción que devuelve una promesa.
-     - Solo se descargan miniaturas de posts que de verdad se insertaron.
-     - Si la corrida se corta entre las dos fases, el post queda sin miniatura. La siguiente corrida la descarga, porque el watermark no avanzó y ese post aparece como un conocido sin miniatura.
-5. **Pasar a la página siguiente o detectar el fin del feed.**
-   - Si la respuesta trae `hasMore === false`, es el **fin del feed**.
-   - Si no, hay una pausa al azar de 2 a 5 segundos, un scroll hasta abajo y una espera de la siguiente respuesta de hasta `RESPONSE_WAIT_MS`.
-   - Si no llega ninguna respuesta en ese tiempo, o si `extractItems` lanza `FeedError`, la corrida **termina con error**. Puede ser un corte de red, un rate limit, una sesión vencida o un cambio en el JSON. Un error nunca marca el fin del feed.
-   - Excepción: si el paso 0 no encuentra ninguna señal explícita de fin, se usan `END_OF_FEED_RETRIES` scrolls sin respuesta como fin del feed, y ese riesgo queda aceptado en Riesgos y Mitigaciones.
-6. **Cerrar la corrida.**
-   - Si se llegó al fin del feed, `backfill_complete` pasa a verdadero.
-   - El watermark avanza al primer `externalId` visto en la corrida solo si la corrida terminó en el watermark o en el fin del feed. Si se cortó por el límite o por un error, no avanza.
-   - Se actualiza `sync_state` con la fecha, el estado y el error.
-7. **Embeddings y resumen.** Se llama a `embedPending()` (ver Embeddings) y se imprime una línea: nuevos, salteados, fallos del adapter, miniaturas fallidas y embeddings pendientes.
+1. **Open the browser.** `scripts/sync.ts` opens Chromium with `chromium.launchPersistentContext(SESSION_DIR, { headless, channel: BROWSER_CHANNEL })` and closes it in a `finally`.
+   - With `--login`, the window is visible: the CLI waits for you to log in and exits without importing anything.
+   - Without `--login`, `headless` takes the value of `HEADLESS`, which step 0 sets.
+2. **Register the listener and open the saved posts page.** The `page.on('response')` listener is registered **before** `page.goto`, so the first response is not lost. The exact URL comes from step 0. If the page redirects to login or to a verification (`challenge`), the CLI exits with code 2 and the message "session expired, run `--login`".
+3. **Capture.** The listener filters responses by the URL pattern that step 0 confirms. Each response is read with `response.text()` and cleaned according to the format step 0 measures (for example, a `for (;;);` prefix). Then it is parsed, and `source.extractItems(json)` returns `{ items, hasMore }`. If the item list or the end signal is missing, `extractItems` **throws `FeedError`**. It never returns `hasMore: false` by default.
+4. **Process each page in two phases: write first, download afterwards.** Items are processed in order, from newest to oldest.
+   - **Sync phase, in a single `better-sqlite3` transaction per page.** `processItems` does the following for each item:
+     - Gets the id with `source.externalIdOf(item)`. If it cannot, it counts an adapter failure and moves on to the next one.
+     - If that id is the watermark, `backfill_complete` is true and `--full` was not passed, the run **ends successfully**.
+     - If the post is already known (it exists, deleted ones included), it is skipped.
+     - If it is not known, `adapt(item)` returns the draft. If a required field is missing, it throws `AdaptError`; that item counts as a failure and the run continues. If the draft is fine, `saved_order` is computed (see below) and the post is inserted into `posts` and `posts_fts` with `thumbnail_path = NULL`.
+     - If the new posts reach `--limit`, the run **ends cut off by the limit**.
+     - When done, it returns the pending thumbnails: those of the newly inserted posts and those of known, **non-deleted** posts that still do not have one.
+   - **Async phase, outside the transaction.** Downloads the pending thumbnails with `context.request`, which shares the session cookies, using the URL that this response carries. Each one is stored in `data/media/instagram_<externalId>.<ext>` and saved with `setThumbnail`. If a download fails, that post is left without a thumbnail.
+   - **Why this order.**
+     - The transaction contains nothing asynchronous: better-sqlite3 rejects a transaction function that returns a promise.
+     - Thumbnails are downloaded only for posts that were actually inserted.
+     - If the run is cut off between the two phases, the post is left without a thumbnail. The next run downloads it, because the watermark did not advance and that post shows up as a known post without a thumbnail.
+5. **Move to the next page or detect the end of the feed.**
+   - If the response has `hasMore === false`, it is the **end of the feed**.
+   - If not, there is a random pause of 2 to 5 seconds, a scroll to the bottom and a wait of up to `RESPONSE_WAIT_MS` for the next response.
+   - If no response arrives in that time, or if `extractItems` throws `FeedError`, the run **ends with an error**. It can be a network outage, a rate limit, an expired session or a change in the JSON. An error never marks the end of the feed.
+   - Exception: if step 0 finds no explicit end signal, `END_OF_FEED_RETRIES` scrolls with no response are used as the end of the feed, and that risk is accepted in Risks & Mitigations.
+6. **Close the run.**
+   - If the end of the feed was reached, `backfill_complete` becomes true.
+   - The watermark advances to the first `externalId` seen in the run only if the run ended at the watermark or at the end of the feed. If it was cut off by the limit or by an error, it does not advance.
+   - `sync_state` is updated with the date, the status and the error.
+7. **Embeddings and summary.** `embedPending()` is called (see Embeddings) and one line is printed: new, skipped, adapter failures, failed thumbnails and pending embeddings.
 
-**`--full` (recuperación).**
+**`--full` (recovery).**
 
-- **Qué hace:** ignora el watermark durante una corrida. Recorre el feed completo, saltea los conocidos, importa los que falten y reintenta las miniaturas de los conocidos no borrados. Si llega al fin del feed, cierra igual que un backfill.
-- **Qué recupera:**
-  - un post que quedó debajo del watermark;
-  - un post que había fallado en el adapter, después de corregir el adapter;
-  - miniaturas viejas que faltan.
-- **Si termina con error:** el estado queda como estaba.
+- **What it does:** ignores the watermark for one run. It walks the whole feed, skips known posts, imports the missing ones and retries the thumbnails of known, non-deleted posts. If it reaches the end of the feed, it closes the same way as a backfill.
+- **What it recovers:**
+  - a post that ended up below the watermark;
+  - a post that had failed in the adapter, after fixing the adapter;
+  - missing old thumbnails.
+- **If it ends with an error:** the state stays as it was.
 
-**Garantía de completitud.**
+**Completeness guarantee.**
 
-- **Cuándo para el recorrido:** solo en tres casos: al llegar al límite, al llegar al fin del feed (con la señal explícita) o al llegar al watermark con el historial completo.
-- **Qué pasa con cada post:** todo post que pasa por el recorrido se importa, ya era conocido o se cuenta como **fallo del adapter** en el resumen.
-- **Cuándo avanza el watermark:** solo cuando la corrida vio todo lo que hay entre la parte de arriba del feed y el watermark anterior.
-- **Excepción:** los fallos del adapter no frenan el watermark, porque un fallo permanente lo trabaría para siempre. Quedan informados y se recuperan con `--full` después de corregir el adapter.
+- **When the walk stops:** only in three cases: when it reaches the limit, when it reaches the end of the feed (with the explicit signal) or when it reaches the watermark with the history complete.
+- **What happens to each post:** every post the walk goes through is imported, was already known, or is counted as an **adapter failure** in the summary.
+- **When the watermark advances:** only when the run saw everything between the top of the feed and the previous watermark.
+- **Exception:** adapter failures do not hold back the watermark, because a permanent failure would block it forever. They are reported and recovered with `--full` after fixing the adapter.
 
-Antes de completar el historial no hay watermark. Por eso cada corrida pasa por los posts conocidos, los saltea y sigue hacia los más viejos. Un backfill hecho con `--limit` repetido vuelve a recorrer todo lo conocido en cada corrida. Para el historial completo, conviene una sola corrida sin `--limit`.
+Before the history is complete there is no watermark. That is why each run goes through the known posts, skips them and keeps going toward the older ones. A backfill done with repeated `--limit` walks everything known again on every run. For the complete history, a single run without `--limit` is better.
 
-**`saved_order`.** Es un entero, ordenado de mayor a menor, y sale solo de la posición en el recorrido. El feed de guardados ya viene ordenado por fecha de guardado, así que el orden de la app copia el del feed.
+**`saved_order`.** It is an integer, sorted from highest to lowest, and it comes only from the position in the walk. The saved feed is already sorted by save date, so the app's order copies the feed's.
 
-La corrida lleva `prevSavedOrder`, que arranca en `null`:
+The run carries `prevSavedOrder`, which starts at `null`:
 
-- **Ítem conocido:** `prevSavedOrder` pasa a ser el valor que devuelve `repo.savedOrderOf`.
-- **Ítem nuevo:** recibe `prevSavedOrder === null ? runStartMs : prevSavedOrder − 1`, y `prevSavedOrder` pasa a ese valor. `runStartMs` es la hora de inicio de la corrida en milisegundos.
-- **Ítem que falla en el adapter:** no cambia `prevSavedOrder`.
+- **Known item:** `prevSavedOrder` becomes the value returned by `repo.savedOrderOf`.
+- **New item:** gets `prevSavedOrder === null ? runStartMs : prevSavedOrder − 1`, and `prevSavedOrder` becomes that value. `runStartMs` is the run's start time in milliseconds.
+- **Item that fails in the adapter:** does not change `prevSavedOrder`.
 
-**Por qué funciona en todos los casos:**
+**Why it works in every case:**
 
-- **Guardados nuevos:** quedan arriba, porque `runStartMs` es posterior a cualquier corrida anterior.
-- **Una cabeza cortada:** los nuevos que faltaban quedan debajo del último que se importó y arriba de los viejos.
-- **Un backfill, con o sin `--limit`:** los posts más viejos quedan debajo del último conocido.
+- **New saves:** end up on top, because `runStartMs` is later than any previous run.
+- **A cut-off head:** the missing new posts end up below the last one imported and above the old ones.
+- **A backfill, with or without `--limit`:** the oldest posts end up below the last known one.
 
-**Límite conocido:**
+**Known limitation:**
 
-- **Valor repetido:** un post que se importa entre dos conocidos con valores consecutivos (por ejemplo, un fallo del adapter recuperado con `--full`) recibe el mismo valor que el conocido de abajo. El empate se resuelve por `imported_at` descendente y los dos quedan juntos.
-- **Re-guardado:** si el paso 0 muestra que volver a guardar un post lo sube al tope, ese post conserva su orden viejo.
-- **Sin fecha visible:** la app no muestra la fecha en que se guardó cada post.
+- **Repeated value:** a post imported between two known posts with consecutive values (for example, an adapter failure recovered with `--full`) gets the same value as the known post below it. The tie is broken by `imported_at` descending and the two stay together.
+- **Re-save:** if step 0 shows that saving a post again moves it to the top, that post keeps its old order.
+- **No visible date:** the app does not show the date each post was saved.
 
 ### Embeddings
 
-- **Un solo modelo, fijo.** El nombre está en la constante `EMBED_MODEL` de `src/config.ts`; el candidato es `bge-m3`, a confirmar en el paso 0. Se usa el endpoint `/api/embed`, que acepta un array de textos y trunca las entradas largas.
-- **Qué texto se embebe.** `embeddingText(post)` arma un solo texto con el handle, el nombre del autor, el caption y el texto alternativo.
-- **Vectores normalizados.** `/api/embed` ya los devuelve normalizados. Igual se vuelven a normalizar (norma L2 = 1) al guardarlos, así comparar dos vectores es un producto punto. Se guardan como BLOB `Float32`, junto con `embedding_model`.
-- **`embedPending()`.** Es idempotente:
-  - Toma los posts no borrados con `embedding IS NULL OR embedding_model != MODELO_ACTUAL`.
-  - Los manda en lotes de 32.
-  - Si Ollama no responde, corta y deja la cuenta de pendientes.
-  - Lo llaman el final del sync y `npm run embed`.
-- **El sync nunca falla por un embedding.** El post se guarda igual.
+- **A single, fixed model.** The name is in the `EMBED_MODEL` constant in `src/config.ts`; the candidate is `bge-m3`, to be confirmed in step 0. The `/api/embed` endpoint is used, which accepts an array of texts and truncates long inputs.
+- **Which text gets embedded.** `embeddingText(post)` builds a single text with the handle, the author's name, the caption and the alternative text.
+- **Normalized vectors.** `/api/embed` already returns them normalized. They are normalized again anyway (L2 norm = 1) when stored, so comparing two vectors is a dot product. They are stored as a `Float32` BLOB, together with `embedding_model`.
+- **`embedPending()`.** It is idempotent:
+  - Takes the non-deleted posts with `embedding IS NULL OR embedding_model != CURRENT_MODEL`.
+  - Sends them in batches of 32.
+  - If Ollama does not respond, it stops and keeps the pending count.
+  - It is called at the end of the sync and by `npm run embed`.
+- **The sync never fails because of an embedding.** The post is stored anyway.
 
-### Búsqueda
+### Search
 
-**Endpoint.** `GET /api/search` recibe:
+**Endpoint.** `GET /api/search` takes:
 
-- `q`: el texto buscado;
-- `mode`: `fast` o `full`. Solo existe si el paso 0 elige dos velocidades. Con una sola, todas las búsquedas son `full` y el parámetro no se implementa;
-- los filtros `source`, `author` (handle) y `type`;
-- `offset`: solo se usa con `q` vacío, para paginar la navegación.
+- `q`: the search text;
+- `mode`: `fast` or `full`. It only exists if step 0 chooses two speeds. With a single speed, every search is `full` and the parameter is not implemented;
+- the `source`, `author` (handle) and `type` filters;
+- `offset`: only used with an empty `q`, to paginate browsing.
 
-No recibe `limit`. Con `q` devuelve hasta 30 resultados (`RESULT_LIMIT`); con `q` vacío, páginas de 60 (`BROWSE_PAGE`).
+It does not take `limit`. With `q` it returns up to 30 results (`RESULT_LIMIT`); with an empty `q`, pages of 60 (`BROWSE_PAGE`).
 
-**Contratos** (en `src/domain/post.ts`):
+**Contracts** (in `src/domain/post.ts`):
 
 ```ts
 type Filters = { source?: SourceName; author?: string; type?: MediaType };
 type SearchResultDto = {
   id: string; url: string; authorHandle: string; authorName: string | null;
   mediaType: MediaType; thumbnailPath: string | null;
-  excerpt: string;               // texto crudo; con \u0002/\u0003 si hubo match por palabra clave
+  excerpt: string;               // raw text; with \u0002/\u0003 if there was a keyword match
   origin?: 'keyword' | 'semantic' | 'both'; // absent when browsing (empty q)
 };
 type SearchResponse =
@@ -423,380 +423,380 @@ type SearchResponse =
   | { ok: false; error: string };
 ```
 
-`hasMore` solo viene en la navegación (con `q` vacío). Indica si hay otra página de 60.
+`hasMore` only comes in when browsing (with an empty `q`). It says whether there is another page of 60.
 
-**Con `q` vacío.** Se listan los posts no borrados que cumplan los filtros, por `saved_order` descendente y después `imported_at` descendente, de a 60 por página. Es el modo para navegar.
+**With an empty `q`.** The non-deleted posts that match the filters are listed, by `saved_order` descending and then `imported_at` descending, 60 per page. This is the browsing mode.
 
-**Parte por palabra clave (`fast` y `full`).** `search/query.ts` limpia la query:
+**Keyword part (`fast` and `full`).** `search/query.ts` cleans the query:
 
-1. Parte por espacios.
-2. Saca unos 30 stopwords en español e inglés.
-3. Pone cada palabra entre comillas, duplicando las comillas internas.
-4. Agrega `*` a la última palabra para que funcione mientras escribís.
-5. Une todo con `OR`.
+1. Splits on spaces.
+2. Removes about 30 Spanish and English stopwords.
+3. Wraps each word in quotes, doubling any inner quotes.
+4. Adds `*` to the last word so it works as you type.
+5. Joins everything with `OR`.
 
-Si después de la limpieza no queda nada, esta parte no corre. Después hace un MATCH sobre `posts_fts` con los filtros, ordenado por `rank` (`bm25`, cuanto menor, mejor), y toma los primeros 50. El extracto sale de `snippet(posts_fts, -1, char(2), char(3), '…', 12)`. Los marcadores `\u0002` y `\u0003` no son HTML. FTS5 **no escapa** el texto: devuelve el caption tal cual, con los marcadores insertados.
+If nothing is left after cleaning, this part does not run. Then it runs a MATCH on `posts_fts` with the filters, ordered by `rank` (`bm25`, lower is better), and takes the top 50. The excerpt comes from `snippet(posts_fts, -1, char(2), char(3), '…', 12)`. The `\u0002` and `\u0003` markers are not HTML. FTS5 **does not escape** the text: it returns the caption as is, with the markers inserted.
 
-**Parte semántica (solo `full`).**
+**Semantic part (`full` only).**
 
-1. Se calcula el embedding de la query, con un timeout de `OLLAMA_TIMEOUT_MS` (2 s). No hay caché de queries: una persona rara vez repite la misma búsqueda. Se agrega solo si `npm run eval` muestra que hace falta.
-2. Se hace el producto punto contra la matriz en memoria, restringida por los filtros.
-3. Se descartan los resultados con coseno por debajo de `MIN_COSINE`, una constante de config que se ajusta con las queries de prueba.
-4. Se toman los primeros 50.
+1. The query embedding is computed, with an `OLLAMA_TIMEOUT_MS` (2 s) timeout. There is no query cache: one person rarely repeats the same search. It is added only if `npm run eval` shows it is needed.
+2. The dot product is computed against the in-memory matrix, restricted by the filters.
+3. Results with a cosine below `MIN_COSINE` are dropped; it is a config constant tuned with the test queries.
+4. The top 50 are taken.
 
-Si Ollama no responde dentro del timeout, esta parte se saltea y `semanticAvailable` vuelve en `false`. Lo mismo pasa con la primera búsqueda después de que Ollama descargó el modelo, porque cargarlo tarda más de 2 s. Ese caso se acepta: la búsqueda siguiente ya lo tiene cargado. En modo `fast`, `semanticAvailable` no se envía, y la UI solo reacciona al valor que trae una respuesta `full`.
+If Ollama does not respond within the timeout, this part is skipped and `semanticAvailable` comes back as `false`. The same happens with the first search after Ollama unloaded the model, because loading it takes more than 2 s. That case is accepted: the next search already has it loaded. In `fast` mode, `semanticAvailable` is not sent, and the UI only reacts to the value a `full` response carries.
 
-**Combinar las dos listas.** Se usa Reciprocal Rank Fusion: cada post suma `1/(60 + posición)` por cada lista donde aparece, y se devuelven los primeros 30. Si un post vino solo por la parte semántica, el extracto son los primeros 150 caracteres del texto.
+**Combining the two lists.** Reciprocal Rank Fusion is used: each post adds `1/(60 + position)` for each list it appears in, and the top 30 are returned. If a post came only from the semantic part, the excerpt is the first 150 characters of the text.
 
-**Matriz en memoria** (`search/vector-index.ts`).
+**In-memory matrix** (`search/vector-index.ts`).
 
-- **Qué guarda:** un `Float32Array` con todos los vectores del modelo actual de los posts no borrados, más un array paralelo de metadatos (id, fuente, autor y tipo) para filtrar.
-- **Cuándo se recarga:** cuando cambia `PRAGMA data_version`, es decir cuando el proceso de sync escribe algo. También se invalida a mano después de un borrado hecho desde el propio servidor: `data_version` no cambia con las escrituras de la misma conexión.
-- **Copia de los BLOBs:** cada BLOB se copia antes de leerlo como `Float32Array`, por el alineamiento en memoria.
-- **Filtros en dos lugares.** Decisión del autor: se mantiene la matriz en memoria en lugar de leer los vectores por query. Los filtros quedan en SQL (para FTS y la navegación) y en JS (para la matriz). Para que no se separen con el tiempo:
-  - Las dos versiones salen de `src/search/filters.ts`, que define una sola vez qué campo de `Post` corresponde a cada filtro. De ahí se generan el `WHERE` de SQL y el predicado de JS.
-  - Un test de paridad corre los mismos filtros sobre un fixture de posts por los dos caminos y exige el mismo conjunto de IDs.
-- **Límite conocido:** compara contra todos los vectores, lo que alcanza hasta unos 50.000 posts (unos 200 MB de matriz, estimado). Si se pasa de eso, el reemplazo es `sqlite-vec`.
+- **What it holds:** a `Float32Array` with all the current-model vectors of the non-deleted posts, plus a parallel array of metadata (id, source, author and type) for filtering.
+- **When it reloads:** when `PRAGMA data_version` changes, that is, when the sync process writes something. It is also invalidated by hand after a deletion made from the server itself: `data_version` does not change with writes from the same connection.
+- **Copying the BLOBs:** each BLOB is copied before reading it as a `Float32Array`, because of memory alignment.
+- **Filters in two places.** Author's decision: the in-memory matrix stays instead of reading the vectors per query. Filters live in SQL (for FTS and browsing) and in JS (for the matrix). So that they do not drift apart over time:
+  - Both versions come from `src/search/filters.ts`, which defines once which `Post` field corresponds to each filter. The SQL `WHERE` and the JS predicate are generated from there.
+  - A parity test runs the same filters over a fixture of posts through both paths and requires the same set of IDs.
+- **Known limitation:** it compares against every vector, which is enough up to about 50,000 posts (about 200 MB of matrix, estimated). Beyond that, the replacement is `sqlite-vec`.
 
-**Cliente (UI).**
+**Client (UI).**
 
-La cantidad de requests por búsqueda se decide con la medición del paso 0 y queda en `SEARCH_MODE`.
+The number of requests per search is decided by the step 0 measurement and stored in `SEARCH_MODE`.
 
-- **Una velocidad (`SEARCH_MODE = 'single'`):** si el embedding de una query con el modelo cargado tarda **200 ms o menos** en el percentil 95. El input dispara una sola búsqueda `full` después de 250 ms sin teclear, o al apretar Enter.
-- **Dos velocidades (`SEARCH_MODE = 'two-speed'`):** si tarda más. El input dispara `mode=fast` después de 150 ms sin teclear y `mode=full` después de 600 ms o al apretar Enter. Los resultados de `full` reemplazan a los de `fast`.
-- **En los dos casos:** cada request nueva cancela la anterior con `AbortController`, y el servidor pasa esa misma señal a la llamada a Ollama.
+- **One speed (`SEARCH_MODE = 'single'`):** if a query embedding with the model loaded takes **200 ms or less** at the 95th percentile. The input fires a single `full` search after 250 ms without typing, or on Enter.
+- **Two speeds (`SEARCH_MODE = 'two-speed'`):** if it takes longer. The input fires `mode=fast` after 150 ms without typing and `mode=full` after 600 ms or on Enter. The `full` results replace the `fast` ones.
+- **In both cases:** each new request cancels the previous one with `AbortController`, and the server passes that same signal to the Ollama call.
 
-**Modelo cargado.**
+**Loaded model.**
 
-- **`keep_alive`:** cada llamada a `/api/embed`, del servidor y del sync, manda `keep_alive: KEEP_ALIVE` (`'1h'`). Ollama aplica ese valor por request; si solo lo mandara el precalentamiento, la búsqueda siguiente lo volvería a 5 minutos.
-- **Precalentamiento:** el servidor lo hace con la primera request que recibe, desde `src/middleware.ts`, una sola vez y sin esperar el resultado. `@astrojs/node` en modo standalone no tiene un evento de arranque.
-- **RAM:** mientras está cargado, el modelo ocupa unos 1,2 GB con `bge-m3`. Con `'1h'`, el sync también lo deja cargado una hora.
+- **`keep_alive`:** every call to `/api/embed`, from the server and from the sync, sends `keep_alive: KEEP_ALIVE` (`'1h'`). Ollama applies that value per request; if only the warm-up sent it, the next search would set it back to 5 minutes.
+- **Warm-up:** the server does it on the first request it receives, from `src/middleware.ts`, only once and without waiting for the result. `@astrojs/node` in standalone mode has no startup event.
+- **RAM:** while loaded, the model takes about 1.2 GB with `bge-m3`. With `'1h'`, the sync also leaves it loaded for an hour.
 
-### Borrado
+### Deletion
 
-`DELETE /api/posts/:id` valida el id con `^instagram:[A-Za-z0-9_-]{5,40}$` y llama a `PostRepository.softDelete(id)`, que devuelve `{ found, thumbnailPath }`. Responde 204 si lo borró, 404 si el post no existe o ya estaba borrado, y 400 si el id es inválido. En una sola transacción:
+`DELETE /api/posts/:id` validates the id with `^instagram:[A-Za-z0-9_-]{5,40}$` and calls `PostRepository.softDelete(id)`, which returns `{ found, thumbnailPath }`. It responds 204 if it deleted it, 404 if the post does not exist or was already deleted, and 400 if the id is invalid. In a single transaction:
 
-- marca `deleted_at` en `posts`;
-- borra la fila de `posts_fts`.
+- sets `deleted_at` in `posts`;
+- deletes the row from `posts_fts`.
 
-Fuera de la transacción:
+Outside the transaction:
 
-- borra el archivo de la miniatura;
-- invalida la matriz en memoria.
+- deletes the thumbnail file;
+- invalidates the in-memory matrix.
 
-El sync trata al post como conocido y no lo vuelve a importar.
+The sync treats the post as known and does not import it again.
 
-### Miniaturas
+### Thumbnails
 
-`GET /media/[...path]` usa `resolveMediaPath(MEDIA_DIR, pedido)` de `src/media.ts`:
+`GET /media/[...path]` uses `resolveMediaPath(MEDIA_DIR, requested)` from `src/media.ts`:
 
-1. decodifica la ruta;
-2. la resuelve con `path.resolve(MEDIA_DIR, pedido)`;
-3. calcula `rel = path.relative(MEDIA_DIR, resuelta)`;
-4. la rechaza (404) si `rel` empieza con `..` o si es absoluta.
+1. decodes the path;
+2. resolves it with `path.resolve(MEDIA_DIR, requested)`;
+3. computes `rel = path.relative(MEDIA_DIR, resolved)`;
+4. rejects it (404) if `rel` starts with `..` or is absolute.
 
-No se usa `startsWith`, porque dejaría pasar `data/media2`. Si la ruta es válida, devuelve el archivo con su content-type (`jpg`, `webp` o `png`) y `Cache-Control: public, max-age=31536000, immutable`. El nombre del archivo no cambia, así que el navegador lo guarda en caché durante un año.
+`startsWith` is not used, because it would let `data/media2` through. If the path is valid, it returns the file with its content-type (`jpg`, `webp` or `png`) and `Cache-Control: public, max-age=31536000, immutable`. The file name does not change, so the browser caches it for a year.
 
-### Seguridad del servidor local
+### Local server security
 
-Escuchar en `127.0.0.1` no alcanza: una página maliciosa puede hacer que su propio dominio resuelva a `127.0.0.1` (DNS rebinding) y leer `/api/search` o llamar a `DELETE`. `src/middleware.ts` responde 403 a cualquier request cuyo header `Host` no sea `127.0.0.1:<puerto>` o `localhost:<puerto>`. Tiene su propio test. El chequeo de origen que trae Astro no cubre este caso, porque con DNS rebinding el origen del atacante coincide con el host (a validar en la doc de Astro).
+Listening on `127.0.0.1` is not enough: a malicious page can make its own domain resolve to `127.0.0.1` (DNS rebinding) and read `/api/search` or call `DELETE`. `src/middleware.ts` responds 403 to any request whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`. It has its own test. Astro's built-in origin check does not cover this case, because with DNS rebinding the attacker's origin matches the host (to be validated in the Astro docs).
 
-### Paso 0: exploración (antes del scaffold)
+### Step 0: exploration (before the scaffold)
 
-Son tres pruebas con un tope de medio día en total. Ninguna escribe código de producción.
+Three tests capped at half a day in total. None of them writes production code.
 
-1. **Tráfico de Instagram.**
-   - **Cómo:** un script descartable en el scratchpad con `launchPersistentContext` + `recordHar`. Se loguea, abre los guardados y hace scroll hasta el final del feed, para capturar también la señal de fin de la última página.
-   - **Qué se anota:**
-     - el patrón de URL de la respuesta;
-     - el content-type y el formato del cuerpo (JSON puro, prefijo `for (;;);` o varios JSON por línea);
-     - dónde vienen la lista de items, el shortcode, el caption, el autor, `taken_at`, la miniatura y `accessibility_caption`;
-     - **la señal explícita de fin del feed** (por ejemplo `more_available: false`) y cómo se ve en la última página. De esto depende la regla de fin del sync;
-     - **si la primera página llega como respuesta capturable** con el listener registrado antes de `goto`, o si viene dentro del HTML inicial. En ese caso hay que diseñar su extracción antes del paso 2;
-     - si funciona sin ventana, con `headless: true` y con `channel: 'chromium'`. De ahí salen `HEADLESS` y `BROWSER_CHANNEL`;
-     - **si volver a guardar un post lo sube al tope del feed.** Se prueba sacando un post viejo de guardados y guardándolo de nuevo.
-   - **Cómo se graba el HAR:** el script espera un Enter por stdin y cierra el contexto desde el código, porque Playwright escribe el HAR recién al cerrar. Después de extraer los fixtures, **se borra**, porque contiene las cookies de la sesión.
-   - **Qué queda:** 3 fixtures recortados (imagen, carrusel, reel) en `tests/fixtures/instagram/`, sin cookies ni headers.
-2. **Modelo.**
+1. **Instagram traffic.**
+   - **How:** a throwaway script in the scratchpad with `launchPersistentContext` + `recordHar`. It logs in, opens the saved posts and scrolls to the end of the feed, to also capture the end signal on the last page.
+   - **What gets noted:**
+     - the response's URL pattern;
+     - the content-type and the body format (plain JSON, a `for (;;);` prefix, or several JSON objects per line);
+     - where the item list, the shortcode, the caption, the author, `taken_at`, the thumbnail and `accessibility_caption` come in;
+     - **the explicit end-of-feed signal** (for example `more_available: false`) and what it looks like on the last page. The sync's end rule depends on this;
+     - **whether the first page arrives as a capturable response** with the listener registered before `goto`, or whether it comes inside the initial HTML. In that case its extraction has to be designed before step 2;
+     - whether it works headless, with `headless: true` and with `channel: 'chromium'`. `HEADLESS` and `BROWSER_CHANNEL` come from this;
+     - **whether saving a post again moves it to the top of the feed.** Tested by removing an old post from saved and saving it again.
+   - **How the HAR is recorded:** the script waits for an Enter on stdin and closes the context from code, because Playwright only writes the HAR on close. After extracting the fixtures, **it is deleted**, because it contains the session cookies.
+   - **What remains:** 3 trimmed fixtures (image, carousel, reel) in `tests/fixtures/instagram/`, with no cookies or headers.
+2. **Model.**
    - `ollama pull bge-m3`.
-   - Medir la latencia de una query con el modelo frío y ya cargado: 20 queries cortas y el percentil 95 con el modelo cargado. Si da **200 ms o menos**, `SEARCH_MODE = 'single'`; si no, `'two-speed'`.
-   - Confirmar la dimensión del vector.
-   - Probar las dos queries de ejemplo contra unos 50 captions reales del HAR.
-3. **Base de datos.** Verificar que `better-sqlite3` se instala con tu versión de Node en Windows y que la migración custom con FTS5 corre con `migrate()`.
+   - Measure the latency of one query with the model cold and already loaded: 20 short queries and the 95th percentile with the model loaded. If it is **200 ms or less**, `SEARCH_MODE = 'single'`; otherwise, `'two-speed'`.
+   - Confirm the vector dimension.
+   - Try the two example queries against about 50 real captions from the HAR.
+3. **Database.** Verify that `better-sqlite3` installs with your Node version on Windows and that the custom FTS5 migration runs with `migrate()`.
 
-Si el modelo no da resultados útiles, se prueban `granite-embedding:278m` o `snowflake-arctic-embed2`, antes de seguir.
+If the model does not give useful results, `granite-embedding:278m` or `snowflake-arctic-embed2` are tried before moving on.
 
 ## Alternatives Considered
 
-### Alternativa A: llamadas propias al endpoint interno de guardados
+### Alternative A: own calls to the internal saved posts endpoint
 
 *   **Pros**:
-    *   Control total de la paginación: se puede retomar desde un cursor.
-    *   Sin scroll ni esperas del navegador.
-*   **Contras**:
-    *   El sync manda requests que el cliente de Instagram no haría por su cuenta.
-    *   Hay que copiar headers internos (`x-ig-app-id`, CSRF) que pueden cambiar.
-*   **Motivo del descarte**: Rechazado por el autor. Se reemplaza por la captura pasiva de las respuestas que la página ya pide. Así el tráfico es el mismo que el de un uso normal.
+    *   Full control over pagination: it can resume from a cursor.
+    *   No scrolling or browser waits.
+*   **Cons**:
+    *   The sync sends requests that the Instagram client would not make on its own.
+    *   Internal headers (`x-ig-app-id`, CSRF) that may change have to be copied.
+*   **Reason for rejection**: Rejected by the author. Replaced by passive capture of the responses the page already requests. That way the traffic is the same as in normal use.
 
-### Alternativa B: scraping del DOM con Scrapling
-
-*   **Pros**:
-    *   Librería mantenida, con sesiones persistentes y modo navegador.
-*   **Contras**:
-    *   Es Python (≥3.10), lo que suma un segundo runtime a un proyecto TypeScript.
-    *   Por debajo usa el Chromium de Playwright.
-    *   Su diferencial es evadir la detección anti-bot, y eso no resuelve nada acá porque la sesión es real.
-    *   El DOM de la grilla de guardados probablemente no muestra el caption, así que habría que abrir cada post (a validar).
-*   **Motivo del descarte**: Rechazado por el autor. Agrega un runtime sin resolver ninguna restricción del proyecto, y la situación frente a los términos de Instagram es la misma.
-
-### Alternativa C: reverse-api-engineer para descubrir los endpoints
+### Alternative B: DOM scraping with Scrapling
 
 *   **Pros**:
-    *   Graba el HAR y genera un cliente tipado de forma automática.
-*   **Contras**:
-    *   Es Python (≥3.11).
-    *   Un LLM (Claude por defecto) lee el HAR. Un HAR de una sesión logueada incluye los headers de las requests, cookies de sesión incluidas. El README no dice si las borra (a validar).
-    *   El cliente que genera hace llamadas propias, que es la Alternativa A.
-*   **Motivo del descarte**: Rechazado por el autor. La parte útil, grabar el HAR, ya está en el paso 0 con `recordHar` de Playwright.
+    *   Maintained library, with persistent sessions and a browser mode.
+*   **Cons**:
+    *   It is Python (≥3.10), which adds a second runtime to a TypeScript project.
+    *   Under the hood it uses Playwright's Chromium.
+    *   Its selling point is evading anti-bot detection, and that solves nothing here because the session is real.
+    *   The saved grid's DOM probably does not show the caption, so each post would have to be opened (to be validated).
+*   **Reason for rejection**: Rejected by the author. It adds a runtime without solving any of the project's constraints, and the situation regarding Instagram's terms is the same.
 
-### Alternativa D: cursor guardado para retomar el historial
-
-*   **Pros**:
-    *   Las corridas de backfill no vuelven a recorrer páginas conocidas.
-*   **Contras**:
-    *   Con captura pasiva no se puede usar. El cursor lo maneja el JS de la página, que siempre arranca desde arriba. Usarlo obligaría a reescribir requests (`page.route`) o a volver a la Alternativa A.
-    *   No se sabe si un cursor de Instagram sigue sirviendo días después.
-*   **Motivo del descarte**: Rechazado en la revisión del brainstorm por incompatible con la captura pasiva. Se reemplaza por un recorrido único desde arriba. El costo es volver a recorrer páginas conocidas mientras el historial no está completo.
-
-### Alternativa E: parar después de K posts conocidos seguidos
+### Alternative C: reverse-api-engineer to discover the endpoints
 
 *   **Pros**:
-    *   No necesita guardar estado de la corrida.
-*   **Contras**:
-    *   Si una corrida que se cortó importó más de K posts nuevos, la siguiente encuentra K conocidos seguidos y para. Los posts que quedaron entre esos y los viejos no se importan nunca.
-*   **Motivo del descarte**: Rechazado en la revisión del brainstorm. El watermark cubre ese caso.
+    *   Records the HAR and generates a typed client automatically.
+*   **Cons**:
+    *   It is Python (≥3.11).
+    *   An LLM (Claude by default) reads the HAR. A HAR from a logged-in session includes the request headers, session cookies included. The README does not say whether it strips them (to be validated).
+    *   The client it generates makes its own calls, which is Alternative A.
+*   **Reason for rejection**: Rejected by the author. The useful part, recording the HAR, is already in step 0 with Playwright's `recordHar`.
 
-### Alternativa F: freellmapi para los embeddings
-
-*   **Pros**:
-    *   Gratis, con muchos proveedores.
-    *   No usa la CPU local.
-    *   Tiene `/v1/embeddings` y `/v1/audio/transcriptions`.
-*   **Contras**:
-    *   Reparte las requests entre proveedores según el cupo disponible. Si cambia el modelo de embeddings entre requests, los vectores dejan de ser comparables y la búsqueda devuelve resultados sin sentido, sin ningún error que lo avise. A validar si se puede fijar el modelo.
-    *   Los textos salen de la máquina.
-    *   No tiene SLA y el propio repo se define como "Personal experimentation only".
-*   **Motivo del descarte**: Rechazado por el autor para los embeddings. Puede servir en la fase 2 para transcripción, donde cambiar de modelo no rompe nada.
-
-### Alternativa G: solo FTS5, sin embeddings
+### Alternative D: stored cursor to resume the history
 
 *   **Pros**:
-    *   Sin Ollama, sin vectores y sin modelo que mantener cargado.
-*   **Contras**:
-    *   FTS5 compara palabras.
-    *   El tokenizer `unicode61` no reduce palabras a su raíz, no conoce sinónimos y no traduce.
-    *   "librería para crear un calendario" no encuentra un post que dice "React date picker".
-*   **Motivo del descarte**: Rechazado por el autor. No cubre el caso principal, que son las queries por idea y entre idiomas.
+    *   Backfill runs do not walk known pages again.
+*   **Cons**:
+    *   It cannot be used with passive capture. The cursor is handled by the page's JS, which always starts from the top. Using it would require rewriting requests (`page.route`) or going back to Alternative A.
+    *   It is unknown whether an Instagram cursor still works days later.
+*   **Reason for rejection**: Rejected in the brainstorm review as incompatible with passive capture. Replaced by a single walk from the top. The cost is walking known pages again while the history is not complete.
 
-### Alternativa H: solo embeddings, sin FTS5
-
-*   **Pros**:
-    *   Saca la tabla `posts_fts`, la limpieza de la query, los stopwords y la combinación RRF.
-*   **Contras**:
-    *   Peor para nombres exactos de librerías y handles de autores.
-    *   La búsqueda mientras escribís depende de la latencia del embedding en CPU.
-    *   Si Ollama no corre, no hay búsqueda.
-*   **Motivo del descarte**: Rechazado por el autor por ahora. Se revisa con las queries de prueba: si ninguna depende de FTS, se puede sacar.
-
-### Alternativa I: triggers para sincronizar `posts_fts`
+### Alternative E: stop after K known posts in a row
 
 *   **Pros**:
-    *   El índice se actualiza aunque alguien escriba en `posts` por fuera del repositorio.
-*   **Contras**:
-    *   La variante con contenido externo necesita un rowid entero estable y triggers de borrado con los valores viejos exactos.
-    *   `INSERT OR REPLACE` no dispara el trigger de borrado si `recursive_triggers` no está activo.
-    *   Es un segundo mecanismo para proteger un caso que no existe: `PostRepository` ya es el único que escribe.
-*   **Motivo del descarte**: Rechazado por el autor: el repositorio ya es el único que escribe, así que los triggers no protegen nada. El repositorio escribe las dos tablas en la misma transacción.
+    *   Does not need to store run state.
+*   **Cons**:
+    *   If a run that was cut off imported more than K new posts, the next one finds K known posts in a row and stops. The posts left between those and the old ones are never imported.
+*   **Reason for rejection**: Rejected in the brainstorm review. The watermark covers that case.
 
-### Alternativa J: `fetchSaved` como generador asíncrono dentro de la fuente
+### Alternative F: freellmapi for the embeddings
 
 *   **Pros**:
-    *   Cada fuente encapsula su forma de paginar, y LinkedIn no tocaría `run.ts`.
-*   **Contras**:
-    *   Cada fuente reimplementa el scroll y la detección del fin del feed.
-    *   Para testear hace falta un navegador o un mock de `page`, en vez de fixtures JSON.
-*   **Motivo del descarte**: Rechazado por el autor (2026-11-15). Si LinkedIn pagina de otra forma, la lógica pasa a la fuente en ese momento.
+    *   Free, with many providers.
+    *   Does not use the local CPU.
+    *   Has `/v1/embeddings` and `/v1/audio/transcriptions`.
+*   **Cons**:
+    *   It spreads requests across providers based on available quota. If the embeddings model changes between requests, the vectors stop being comparable and search returns meaningless results, with no error to warn about it. Whether the model can be pinned is to be validated.
+    *   The texts leave the machine.
+    *   It has no SLA and the repo itself describes it as "Personal experimentation only".
+*   **Reason for rejection**: Rejected by the author for the embeddings. It may be useful in phase 2 for transcription, where switching models breaks nothing.
 
-### Alternativa K: guardar todas las imágenes de cada carrusel (tabla `media`)
-
-*   **Pros**:
-    *   Deja las imágenes listas para OCR en la fase 2.
-*   **Contras**:
-    *   Ocupa más disco (100 a 300 KB por imagen, a validar).
-    *   Agrega una tabla y descargas que el MVP no usa.
-*   **Motivo del descarte**: Rechazado por el autor. El MVP solo necesita encontrar el post y su URL. Para OCR, un recorrido completo del feed vuelve a traer URLs vigentes del CDN, y `raw_json` guarda la estructura.
-
-### Alternativa L: tags manuales
+### Alternative G: FTS5 only, no embeddings
 
 *   **Pros**:
-    *   Control total sobre los tags.
-*   **Contras**:
-    *   Hay que clasificar cada post a mano, que es el trabajo que el proyecto busca evitar.
-*   **Motivo del descarte**: con más de mil guardados, clasificarlos a mano no es viable. Los tags automáticos quedan para la fase 2. Se piensan hacer con Jev, un modelo de clasificación de TypeSafe AI que responde preguntas de sí o no con una probabilidad, sobre una lista fija de tags.
+    *   No Ollama, no vectors and no model to keep loaded.
+*   **Cons**:
+    *   FTS5 compares words.
+    *   The `unicode61` tokenizer does not stem words, does not know synonyms and does not translate.
+    *   "librería para crear un calendario" does not find a post that says "React date picker".
+*   **Reason for rejection**: Rejected by the author. It does not cover the main case, which is queries by idea and across languages.
 
-### Alternativa M: la exportación hace la importación inicial y Playwright completa
-
-*   **Pros**:
-    *   El historial (1.163 posts del último año, medido) entra en minutos con caption, autor, fecha y colecciones, sin scrollear.
-    *   La búsqueda se puede medir antes de escribir el sync.
-*   **Contras**:
-    *   Dos adapters para la misma red, con campos distintos.
-    *   Completar las miniaturas y el `accessibility_caption` de los posts viejos igual exige recorrer el feed entero una vez.
-    *   Si cambia la estructura del HTML de la exportación, se rompe el parser de la importación principal.
-*   **Motivo del descarte**: dos importadores para la misma red duplican el mantenimiento, y aun así hay que recorrer el feed para las miniaturas. Se elige un solo camino de importación, el de Playwright. La exportación pasa a una fase posterior, solo para las colecciones (ver Future Improvements). También se descartó usarla para el orden: depende de que la fecha sea la de guardado y de la zona horaria, y el orden del feed ya alcanza.
-
-### Alternativa N: solo la exportación, sin Playwright
+### Alternative H: embeddings only, no FTS5
 
 *   **Pros**:
-    *   Cero automatización sobre Instagram.
-    *   Desaparecen el riesgo frente a los términos, la sesión guardada y el watermark.
-*   **Contras**:
-    *   Sin miniaturas.
-    *   Sin `accessibility_caption`, así que los posts con caption vacío o de puro hashtag no se encuentran.
-    *   Los guardados nuevos llegan solo cuando se pide una exportación a mano.
-*   **Motivo del descarte**: sin miniaturas las cards quedan solo con texto. Sin `accessibility_caption`, los posts con caption vacío o de puro hashtag no se encuentran, y ese es el caso del CUJ 2. Además, los guardados nuevos solo llegan cuando se pide una exportación a mano.
+    *   Removes the `posts_fts` table, query cleaning, stopwords and RRF fusion.
+*   **Cons**:
+    *   Worse for exact library names and author handles.
+    *   Search as you type depends on embedding latency on the CPU.
+    *   If Ollama is not running, there is no search.
+*   **Reason for rejection**: Rejected by the author for now. To be revisited with the test queries: if none of them depends on FTS, it can be removed.
+
+### Alternative I: triggers to keep `posts_fts` in sync
+
+*   **Pros**:
+    *   The index is updated even if someone writes to `posts` outside the repository.
+*   **Cons**:
+    *   The external-content variant needs a stable integer rowid and delete triggers with the exact old values.
+    *   `INSERT OR REPLACE` does not fire the delete trigger if `recursive_triggers` is not on.
+    *   It is a second mechanism to guard a case that does not exist: `PostRepository` is already the only writer.
+*   **Reason for rejection**: Rejected by the author: the repository is already the only writer, so triggers protect nothing. The repository writes both tables in the same transaction.
+
+### Alternative J: `fetchSaved` as an async generator inside the source
+
+*   **Pros**:
+    *   Each source encapsulates its way of paginating, and LinkedIn would not touch `run.ts`.
+*   **Cons**:
+    *   Each source reimplements scrolling and end-of-feed detection.
+    *   Testing needs a browser or a `page` mock, instead of JSON fixtures.
+*   **Reason for rejection**: Rejected by the author (2026-11-15). If LinkedIn paginates differently, the logic moves to the source at that point.
+
+### Alternative K: store every image of each carousel (`media` table)
+
+*   **Pros**:
+    *   Leaves the images ready for OCR in phase 2.
+*   **Cons**:
+    *   Takes more disk (100 to 300 KB per image, to be validated).
+    *   Adds a table and downloads that the MVP does not use.
+*   **Reason for rejection**: Rejected by the author. The MVP only needs to find the post and its URL. For OCR, a full walk of the feed brings back current CDN URLs, and `raw_json` keeps the structure.
+
+### Alternative L: manual tags
+
+*   **Pros**:
+    *   Full control over the tags.
+*   **Cons**:
+    *   Each post has to be classified by hand, which is the work the project aims to avoid.
+*   **Reason for rejection**: with more than a thousand saved posts, classifying them by hand is not viable. Automatic tags are left for phase 2. The plan is to do them with Jev, a classification model from TypeSafe AI that answers yes/no questions with a probability, over a fixed list of tags.
+
+### Alternative M: the export does the initial import and Playwright fills in the rest
+
+*   **Pros**:
+    *   The history (1,163 posts from the last year, measured) comes in within minutes with caption, author, date and collections, without scrolling.
+    *   Search can be measured before writing the sync.
+*   **Cons**:
+    *   Two adapters for the same network, with different fields.
+    *   Filling in the thumbnails and `accessibility_caption` of old posts still requires walking the whole feed once.
+    *   If the structure of the export's HTML changes, the parser for the main import breaks.
+*   **Reason for rejection**: two importers for the same network double the maintenance, and the feed still has to be walked for the thumbnails. A single import path is chosen, the Playwright one. The export moves to a later phase, only for collections (see Future Improvements). Using it for ordering was also ruled out: it depends on the date being the save date and on the time zone, and the feed's order is already enough.
+
+### Alternative N: the export only, no Playwright
+
+*   **Pros**:
+    *   Zero automation against Instagram.
+    *   The terms-of-service risk, the stored session and the watermark go away.
+*   **Cons**:
+    *   No thumbnails.
+    *   No `accessibility_caption`, so posts with an empty or hashtag-only caption cannot be found.
+    *   New saves arrive only when an export is requested by hand.
+*   **Reason for rejection**: without thumbnails the cards are text only. Without `accessibility_caption`, posts with an empty or hashtag-only caption cannot be found, and that is the CUJ 2 case. Also, new saves only arrive when an export is requested by hand.
 
 --------------------------------------------------------------------------------
 
 ## Risks & Mitigations
 
-| Riesgo | Señal de detección | Respuesta |
+| Risk | Detection signal | Response |
 |---|---|---|
-| Instagram cambia el patrón de URL o la forma del JSON | `extractItems` no encuentra items o falta `hasMore`, y la corrida termina con error. También puede subir mucho la tasa de `AdaptError` en el resumen. | Volver a capturar un HAR, ajustar `client.ts` y `adapter.ts`, subir `ADAPTER_VERSION`, y correr `npm run readapt` y después `--full`. |
-| Sesión vencida o verificación (challenge), al empezar o a mitad de corrida | Redirección a login o challenge (código 2), o un timeout esperando respuestas (código 1). | `npm run sync -- instagram --login`. Un error no toca el watermark ni `backfill_complete`. |
-| Bloqueo o restricción de la cuenta | Challenge recurrente o respuestas de error. | El autor acepta este riesgo (ver Non-Goals). El único freno es la pausa de 2 a 5 s entre páginas. No hay evasión. |
-| Falso fin del feed | Si se usa la señal explícita, no puede pasar. Si el paso 0 no encontró ninguna señal y se usan los reintentos, no hay forma de detectarlo. | `--full`. Con los reintentos como regla, el riesgo se acepta de forma explícita. |
-| Sacar de guardados el post del watermark | La corrida llega al fin del feed sin encontrar el watermark. | Se acepta: cuesta un recorrido completo una sola vez y después el watermark se renueva solo. |
-| Miniaturas que faltan en posts viejos | `thumbnail_path` en `NULL`; la UI muestra un placeholder. | `--full` reintenta con URLs del CDN vigentes. |
-| Ollama caído o sin el modelo | `semanticAvailable: false`, y embeddings pendientes en el resumen del sync. | Ver CUJ 6: la búsqueda sigue por palabra clave, y después se corre `npm run embed`. |
-| Crecimiento del disco | — | Se acepta. `raw_json` (unos KB por post) y las miniaturas (decenas de KB) dan unos cientos de MB con algunos miles de posts. |
-| Más de unos 50.000 posts | La latencia de `searchMs` en `npm run eval`. | Pasar a `sqlite-vec` (ver Future Improvements). |
+| Instagram changes the URL pattern or the shape of the JSON | `extractItems` finds no items or `hasMore` is missing, and the run ends with an error. The `AdaptError` rate in the summary may also rise sharply. | Capture a HAR again, adjust `client.ts` and `adapter.ts`, bump `ADAPTER_VERSION`, and run `npm run readapt` and then `--full`. |
+| Expired session or verification (challenge), at the start or mid-run | Redirect to login or challenge (code 2), or a timeout waiting for responses (code 1). | `npm run sync -- instagram --login`. An error does not touch the watermark or `backfill_complete`. |
+| Account block or restriction | Recurring challenge or error responses. | The author accepts this risk (see Non-Goals). The only brake is the 2 to 5 s pause between pages. There is no evasion. |
+| False end of feed | If the explicit signal is used, it cannot happen. If step 0 found no signal and retries are used, there is no way to detect it. | `--full`. With retries as the rule, the risk is explicitly accepted. |
+| Removing the watermark post from saved | The run reaches the end of the feed without finding the watermark. | Accepted: it costs one full walk once, and then the watermark renews itself. |
+| Missing thumbnails on old posts | `thumbnail_path` is `NULL`; the UI shows a placeholder. | `--full` retries with current CDN URLs. |
+| Ollama down or missing the model | `semanticAvailable: false`, and pending embeddings in the sync summary. | See CUJ 6: search keeps working by keyword, and `npm run embed` is run afterwards. |
+| Disk growth | — | Accepted. `raw_json` (a few KB per post) and the thumbnails (tens of KB) add up to a few hundred MB with a few thousand posts. |
+| More than about 50,000 posts | The `searchMs` latency in `npm run eval`. | Move to `sqlite-vec` (see Future Improvements). |
 
 --------------------------------------------------------------------------------
 
 ## Non-Functional Requirements
 
-*   **Seguridad y privacidad.**
-    *   El servidor escucha solo en `127.0.0.1`.
-    *   `media/[...path].ts` rechaza cualquier ruta fuera de `data/media` (path traversal). Los tests cubren `../app.db`, `..%2F`, una ruta absoluta y `data/media2`.
-    *   `src/middleware.ts` rechaza los requests con un `Host` ajeno (DNS rebinding).
-    *   El extracto del snippet se renderiza sin `innerHTML` (XSS por captions de terceros).
-    *   `data/.session/` tiene cookies de sesión vivas:
-        *   está en `.gitignore`;
-        *   nunca se loguea;
-        *   no tiene que estar en una carpeta que se sincronice con la nube.
-    *   Los fixtures del paso 0 se guardan sin headers ni cookies, solo el cuerpo JSON recortado.
-    *   La app nunca pide ni guarda credenciales.
-    *   No se manda ningún dato a servicios externos: Ollama es local.
-*   **Rendimiento.**
-    *   Objetivos de latencia: los de la sección Goals.
-    *   El embedding de la query se mide en el paso 0.
-    *   Mientras el modelo está cargado, Ollama ocupa unos 1,2 GB de RAM.
-    *   La matriz de vectores ocupa unos 8 MB con 2.000 posts de 1024 dimensiones.
-*   **Migraciones y vuelta atrás.**
-    *   Las migraciones solo van hacia adelante.
-    *   El respaldo es copiar `data/app.db` (con el servidor y el sync detenidos) y `data/media/`.
-    *   Si cambia el modelo de embeddings, alcanza con cambiar la constante y correr `npm run embed`. Los vectores viejos se ignoran hasta que se reemplazan.
+*   **Security and privacy.**
+    *   The server listens only on `127.0.0.1`.
+    *   `media/[...path].ts` rejects any path outside `data/media` (path traversal). The tests cover `../app.db`, `..%2F`, an absolute path and `data/media2`.
+    *   `src/middleware.ts` rejects requests with a foreign `Host` (DNS rebinding).
+    *   The snippet excerpt is rendered without `innerHTML` (XSS through third-party captions).
+    *   `data/.session/` holds live session cookies:
+        *   it is in `.gitignore`;
+        *   it is never logged;
+        *   it must not be in a folder that syncs to the cloud.
+    *   The step 0 fixtures are stored with no headers or cookies, only the trimmed JSON body.
+    *   The app never asks for or stores credentials.
+    *   No data is sent to external services: Ollama is local.
+*   **Performance.**
+    *   Latency targets: those in the Goals section.
+    *   The query embedding is measured in step 0.
+    *   While the model is loaded, Ollama takes about 1.2 GB of RAM.
+    *   The vector matrix takes about 8 MB with 2,000 posts of 1024 dimensions.
+*   **Migrations and rollback.**
+    *   Migrations only go forward.
+    *   The backup is copying `data/app.db` (with the server and the sync stopped) and `data/media/`.
+    *   If the embeddings model changes, changing the constant and running `npm run embed` is enough. Old vectors are ignored until they are replaced.
 
 --------------------------------------------------------------------------------
 
 ## Additional Resources
 
-*   Exportación oficial de Instagram del 2026-11-15 (`saved_posts.html` y `saved_collections.html`): fuente de las mediciones de la exportación. Contiene datos personales y no entra al repo.
-*   [Documentación de SQLite FTS5](https://sqlite.org/fts5.html): sintaxis de MATCH, `bm25`, `snippet` y tokenizers.
-*   [Ollama, API de embeddings](https://github.com/ollama/ollama/blob/main/docs/api.md): `/api/embed` y `keep_alive`.
-*   [Playwright, `launchPersistentContext` y `recordHar`](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
-*   [OpenRouter, cookbook de clasificación con Jev](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/jev-classification.md): para la fase 2.
+*   Instagram's official export from 2026-11-15 (`saved_posts.html` and `saved_collections.html`): source of the export measurements. It contains personal data and does not go into the repo.
+*   [SQLite FTS5 documentation](https://sqlite.org/fts5.html): MATCH syntax, `bm25`, `snippet` and tokenizers.
+*   [Ollama, embeddings API](https://github.com/ollama/ollama/blob/main/docs/api.md): `/api/embed` and `keep_alive`.
+*   [Playwright, `launchPersistentContext` and `recordHar`](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-persistent-context).
+*   [OpenRouter, Jev classification cookbook](https://openrouter.ai/docs/cookbook/evaluate-and-optimize/jev-classification.md): for phase 2.
 
 ## Future Improvements
 
-*   **Fase 2, texto de las imágenes:**
-    *   OCR o un modelo de visión sobre todas las imágenes del carrusel.
-    *   Hace falta un recorrido completo para tener URLs vigentes.
-*   **Fase 2, transcripción de reels:**
-    *   Whisper local, o freellmapi con `/v1/audio/transcriptions`.
-    *   El audio se descarga temporalmente y se borra después.
-*   **Fase 2, tags automáticos:**
-    *   Jev, con una lista fija de tags escritos como preguntas de sí o no.
-    *   Los tags aparecen como filtros.
-*   **LinkedIn como segunda fuente:**
-    *   Suma los tipos `article` y `document`.
-    *   Si pagina con un botón en lugar de scroll, la paginación pasa a la fuente.
-*   **`sqlite-vec`:** si se pasa de unos 50.000 posts.
-*   **Colecciones desde la exportación oficial:**
-    *   Un parser de `saved_collections.html` (con `node-html-parser`) y `npm run import-export`.
-    *   Las tablas `collections` y `post_collections`, con la clave en `(source, external_id)`.
-    *   Un filtro por colección.
-    *   A tener en cuenta: no hay ID de colección, hay nombres repetidos y las etiquetas del HTML están en inglés.
-    *   La misma exportación sirve como lista de control de huecos con `--gaps`.
-*   **Respuestas generadas (convertirlo en RAG):**
-    *   Hoy la app es la parte de recuperación (*retrieval*) de una RAG: devuelve posts, no una respuesta redactada.
-    *   Agregar un modelo generativo local en Ollama que reciba los primeros 10 resultados de `search()` (autor, caption y texto alternativo) y responda preguntas como "¿qué librerías de calendario para React guardé?" con un resumen que cite cada post por su link.
-    *   Se reutiliza todo lo existente: `hybrid.ts` como retriever y `embed()` sin cambios. Lo nuevo es un endpoint aparte (por ejemplo `/api/ask`), para que la búsqueda siga respondiendo en ~90 ms.
-    *   A medir antes de decidir: la latencia y la RAM de un modelo generativo en esta máquina, que se suman a los ~1,2 GB de `bge-m3`. La calidad de la recuperación ya está medida con `npm run eval`.
-*   **Captura pasiva de miniaturas:** tomar las imágenes que ya carga la grilla con `page.on('response')`, y dejar `context.request` solo para las que no se cargaron.
+*   **Phase 2, text in images:**
+    *   OCR or a vision model over every image in the carousel.
+    *   A full walk is needed to have current URLs.
+*   **Phase 2, reel transcription:**
+    *   Local Whisper, or freellmapi with `/v1/audio/transcriptions`.
+    *   The audio is downloaded temporarily and deleted afterwards.
+*   **Phase 2, automatic tags:**
+    *   Jev, with a fixed list of tags written as yes/no questions.
+    *   Tags show up as filters.
+*   **LinkedIn as a second source:**
+    *   Adds the `article` and `document` types.
+    *   If it paginates with a button instead of scrolling, pagination moves to the source.
+*   **`sqlite-vec`:** if it goes beyond about 50,000 posts.
+*   **Collections from the official export:**
+    *   A parser for `saved_collections.html` (with `node-html-parser`) and `npm run import-export`.
+    *   The `collections` and `post_collections` tables, keyed on `(source, external_id)`.
+    *   A filter by collection.
+    *   To keep in mind: there is no collection ID, there are repeated names, and the HTML labels are in English.
+    *   The same export works as a gap-check list with `--gaps`.
+*   **Generated answers (turning it into RAG):**
+    *   Today the app is the retrieval part of a RAG: it returns posts, not a written answer.
+    *   Add a local generative model in Ollama that receives the top 10 results from `search()` (author, caption and alternative text) and answers questions like "¿qué librerías de calendario para React guardé?" with a summary that cites each post by its link.
+    *   Everything existing is reused: `hybrid.ts` as the retriever and `embed()` unchanged. What is new is a separate endpoint (for example `/api/ask`), so search keeps responding in ~90 ms.
+    *   To measure before deciding: the latency and RAM of a generative model on this machine, which add to the ~1.2 GB of `bge-m3`. Retrieval quality is already measured with `npm run eval`.
+*   **Passive thumbnail capture:** take the images the grid already loads with `page.on('response')`, and keep `context.request` only for the ones that were not loaded.
 
 --------------------------------------------------------------------------------
 
 ## Detailed Implementation Plan
 
-El orden de trabajo es el del brief: paso 0 (exploración), 1 (scaffold, schema y repository), 2 (sync), 3 (búsqueda) y 4 (UI). Cada archivo indica en qué paso se crea.
+The work order is the brief's: step 0 (exploration), 1 (scaffold, schema and repository), 2 (sync), 3 (search) and 4 (UI). Each file says in which step it is created.
 
-Las versiones de las dependencias se fijan exactas en `package.json` al hacer el scaffold, con la última estable de ese momento. Node medido en la máquina del autor: v24.15.0.
+Dependency versions are pinned exactly in `package.json` when scaffolding, with the latest stable at that time. Node measured on the author's machine: v24.15.0.
 
 ### Target Files to Create/Modify
 
-**Archivos generados por herramientas, que se commitean pero no se escriben a mano:**
+**Tool-generated files, committed but not written by hand:**
 
-- `package-lock.json`, que genera `npm install`;
-- `src/db/migrations/meta/_journal.json` y `src/db/migrations/meta/*_snapshot.json`, que genera `drizzle-kit generate`;
-- `.astro/`, que genera Astro y no se commitea.
+- `package-lock.json`, generated by `npm install`;
+- `src/db/migrations/meta/_journal.json` and `src/db/migrations/meta/*_snapshot.json`, generated by `drizzle-kit generate`;
+- `.astro/`, generated by Astro and not committed.
 
-**Este mismo documento** se edita al terminar el paso 0, en "Resultado del paso 0", y al terminar el paso 1, con las versiones instaladas.
+**This same document** is edited at the end of step 0, in "Step 0 results", and at the end of step 1, with the installed versions.
 
-### Paso 0: exploración (sin código de producción)
+### Step 0: exploration (no production code)
 
-#### 1. `<scratchpad>/spike-capture.ts` (fuera del repo, descartable)
+#### 1. `<scratchpad>/spike-capture.ts` (outside the repo, throwaway)
 
-*   **Tipo / Alcance**: script de exploración.
-*   **Cambios propuestos**:
+*   **Type / Scope**: exploration script.
+*   **Proposed changes**:
     *   `launchPersistentContext('data/.session', { headless: false, recordHar: { path, content: 'embed' } })`.
-    *   Login manual, abrir guardados y scroll hasta el final del feed.
-    *   El resultado se anota en la sección "Resultado del paso 0" de este documento, con todo lo que pide el Plan Técnico (Paso 0).
-    *   El HAR no entra al repo, porque tiene cookies.
+    *   Manual login, open the saved posts and scroll to the end of the feed.
+    *   The result is noted in the "Step 0 results" section of this document, with everything the Technical Plan (Step 0) asks for.
+    *   The HAR does not go into the repo, because it has cookies.
 
-#### 2. `tests/fixtures/instagram/{image,carousel,reel}.json` (crear)
+#### 2. `tests/fixtures/instagram/{image,carousel,reel}.json` (create)
 
-*   **Tipo / Alcance**: fixtures de test.
-*   **Cambios propuestos**: un item real de cada tipo, sacado del cuerpo de las respuestas del HAR, más una respuesta completa de una página intermedia (`page.json`) y otra de la última página (`last-page.json`) para probar `extractItems`. Sin headers ni cookies. Los textos se pueden recortar.
+*   **Type / Scope**: test fixtures.
+*   **Proposed changes**: one real item of each type, taken from the bodies of the HAR responses, plus a full response from a middle page (`page.json`) and another from the last page (`last-page.json`) to test `extractItems`. No headers or cookies. Texts can be trimmed.
 
-#### 3. `<scratchpad>/spike-embed.ts` (fuera del repo, descartable)
+#### 3. `<scratchpad>/spike-embed.ts` (outside the repo, throwaway)
 
-*   **Tipo / Alcance**: script de exploración.
-*   **Cambios propuestos**:
-    *   **Latencia:** después de `ollama pull bge-m3`, medir el tiempo de carga en frío y el percentil 95 de 20 queries cortas con el modelo cargado.
-    *   **Precalentamiento:** confirmar que, después de `embed(['warm'])` con timeout largo, la primera búsqueda responde en menos de `OLLAMA_TIMEOUT_MS`.
-    *   Confirmar la dimensión del vector.
-    *   **Calidad:** ordenar por similitud 50 captions del HAR contra "librería para crear un calendario" y "dashboard". El umbral de éxito es que el post esperado de cada query quede entre los primeros 10.
-    *   El resultado se anota en este documento y fija `EMBED_MODEL`, `SEARCH_MODE` (200 ms o menos da `'single'`) y un `MIN_COSINE` inicial.
+*   **Type / Scope**: exploration script.
+*   **Proposed changes**:
+    *   **Latency:** after `ollama pull bge-m3`, measure the cold load time and the 95th percentile of 20 short queries with the model loaded.
+    *   **Warm-up:** confirm that, after `embed(['warm'])` with a long timeout, the first search responds in less than `OLLAMA_TIMEOUT_MS`.
+    *   Confirm the vector dimension.
+    *   **Quality:** rank 50 captions from the HAR by similarity against "librería para crear un calendario" and "dashboard". The success threshold is that each query's expected post lands in the top 10.
+    *   The result is noted in this document and sets `EMBED_MODEL`, `SEARCH_MODE` (200 ms or less gives `'single'`) and an initial `MIN_COSINE`.
 
-### Paso 1: scaffold, schema y repository
+### Step 1: scaffold, schema and repository
 
-#### 4. `package.json` (crear)
+#### 4. `package.json` (create)
 
-*   **Tipo / Alcance**: configuración del proyecto.
-*   **Cambios propuestos**:
-    *   `"type": "module"` y `engines.node: ">=24"`.
+*   **Type / Scope**: project configuration.
+*   **Proposed changes**:
+    *   `"type": "module"` and `engines.node: ">=24"`.
     *   Scripts:
         *   `dev`: `astro dev`;
         *   `build`: `astro build`;
@@ -809,75 +809,75 @@ Las versiones de las dependencias se fijan exactas en `package.json` al hacer el
         *   `test:coverage`: `vitest run --coverage`;
         *   `typecheck`: `astro check && tsc --noEmit`;
         *   `db:generate`: `drizzle-kit generate`.
-    *   Dependencias: `astro`, `@astrojs/node`, `better-sqlite3`, `drizzle-orm` y `playwright`. Para Ollama no se usa ningún paquete: alcanza con el `fetch` nativo de Node.
-    *   Dependencias de desarrollo: `typescript`, `@astrojs/check`, `drizzle-kit`, `tsx`, `vitest`, `@vitest/coverage-v8`, `happy-dom` (para el test de `renderExcerpt`), `@types/better-sqlite3`, `@types/node`.
-    *   **Instaladas en el paso 1 (2026-11-21):** `astro` 7.4.13, `@astrojs/node` 11.1.14, `better-sqlite3` 13.2.0, `drizzle-orm` 0.45.4, `playwright` 1.65.1; desarrollo: `typescript` 6.0.3, `@astrojs/check` 0.9.12, `drizzle-kit` 0.31.11, `tsx` 4.23.15, `vitest` 5.1.1, `@vitest/coverage-v8` 5.1.1, `happy-dom` 21.0.4, `@types/better-sqlite3` 9.6.0, `@types/node` 24.19.2.
-        *   `typescript` queda en 6.x y no en la 7.0.2: `@astrojs/check` 0.9.12 pide `^5.0.0 || ^6.0.0`.
-        *   `npm audit` informa 4 vulnerabilidades moderadas, todas de un `esbuild` viejo que trae `drizzle-kit` (GHSA-67mh-4wv8-2f99, sobre el servidor de desarrollo de esbuild). Es una dependencia de desarrollo que el proyecto no usa como servidor; el arreglo que propone npm baja `drizzle-kit` a 0.18.1, así que no se aplica.
+    *   Dependencies: `astro`, `@astrojs/node`, `better-sqlite3`, `drizzle-orm` and `playwright`. No package is used for Ollama: Node's native `fetch` is enough.
+    *   Dev dependencies: `typescript`, `@astrojs/check`, `drizzle-kit`, `tsx`, `vitest`, `@vitest/coverage-v8`, `happy-dom` (for the `renderExcerpt` test), `@types/better-sqlite3`, `@types/node`.
+    *   **Installed in step 1 (2026-11-21):** `astro` 7.4.13, `@astrojs/node` 11.1.14, `better-sqlite3` 13.2.0, `drizzle-orm` 0.45.4, `playwright` 1.65.1; dev: `typescript` 6.0.3, `@astrojs/check` 0.9.12, `drizzle-kit` 0.31.11, `tsx` 4.23.15, `vitest` 5.1.1, `@vitest/coverage-v8` 5.1.1, `happy-dom` 21.0.4, `@types/better-sqlite3` 9.6.0, `@types/node` 24.19.2.
+        *   `typescript` stays on 6.x and not 7.0.2: `@astrojs/check` 0.9.12 requires `^5.0.0 || ^6.0.0`.
+        *   `npm audit` reports 4 moderate vulnerabilities, all from an old `esbuild` that `drizzle-kit` brings in (GHSA-67mh-4wv8-2f99, about esbuild's development server). It is a dev dependency that the project does not use as a server; the fix npm proposes downgrades `drizzle-kit` to 0.18.1, so it is not applied.
 
-#### 5. `tsconfig.json` (crear)
+#### 5. `tsconfig.json` (create)
 
-*   **Tipo / Alcance**: configuración de TypeScript.
-*   **Cambios propuestos**: extiende `astro/tsconfigs/strictest`, que ya trae `noUncheckedIndexedAccess` y `verbatimModuleSyntax`. `include` cubre `.astro/types.d.ts`, `src`, `scripts` y `tests`. Los imports son relativos, sin alias de paths, para que `scripts/` corra con `tsx` fuera de Astro.
+*   **Type / Scope**: TypeScript configuration.
+*   **Proposed changes**: extends `astro/tsconfigs/strictest`, which already includes `noUncheckedIndexedAccess` and `verbatimModuleSyntax`. `include` covers `.astro/types.d.ts`, `src`, `scripts` and `tests`. Imports are relative, with no path aliases, so that `scripts/` runs with `tsx` outside Astro.
 
-#### 6. `astro.config.mjs` (crear)
+#### 6. `astro.config.mjs` (create)
 
-*   **Tipo / Alcance**: configuración de Astro.
-*   **Cambios propuestos**:
-    *   `output: 'server'`, `adapter: node({ mode: 'standalone' })` y `server: { host: '127.0.0.1', port: 4321 }`.
-    *   No se configura `vite.ssr.external`: Vite ya deja las dependencias de `node_modules` fuera del bundle SSR. El checkpoint del paso 4 (`npm run build` + `npm start`) lo verifica.
+*   **Type / Scope**: Astro configuration.
+*   **Proposed changes**:
+    *   `output: 'server'`, `adapter: node({ mode: 'standalone' })` and `server: { host: '127.0.0.1', port: 4321 }`.
+    *   `vite.ssr.external` is not configured: Vite already leaves `node_modules` dependencies out of the SSR bundle. The step 4 checkpoint (`npm run build` + `npm start`) verifies it.
 
-#### 7. `drizzle.config.ts` (crear)
+#### 7. `drizzle.config.ts` (create)
 
-*   **Tipo / Alcance**: configuración de Drizzle Kit.
-*   **Cambios propuestos**: `dialect: 'sqlite'`, `schema: './src/db/schema.ts'`, `out: './src/db/migrations'`. No se configura `push`.
+*   **Type / Scope**: Drizzle Kit configuration.
+*   **Proposed changes**: `dialect: 'sqlite'`, `schema: './src/db/schema.ts'`, `out: './src/db/migrations'`. `push` is not configured.
 
-#### 8. `vitest.config.ts` (crear)
+#### 8. `vitest.config.ts` (create)
 
-*   **Tipo / Alcance**: configuración de tests.
-*   **Cambios propuestos**:
-    *   Cobertura v8 sobre `src/domain`, `src/sources`, `src/sync`, `src/search`, `src/db`, `src/embeddings`, `src/media.ts`, `src/middleware.ts` y `src/scripts/excerpt.ts`, con umbral del 80% en líneas y ramas.
-    *   Se excluyen `src/sync/browser.ts` y `src/sync/thumbnail.ts`, porque necesitan Chromium real. Se verifican a mano con los CUJ 1, 3 y 4.
-    *   El entorno del DOM no se configura acá. `tests/excerpt.test.ts` empieza con el comentario `// @vitest-environment happy-dom`, porque `environmentMatchGlobs` ya no existe en Vitest 4.
-    *   `src/pages` y `src/components` quedan fuera: se verifican a mano con los CUJ.
+*   **Type / Scope**: test configuration.
+*   **Proposed changes**:
+    *   v8 coverage over `src/domain`, `src/sources`, `src/sync`, `src/search`, `src/db`, `src/embeddings`, `src/media.ts`, `src/middleware.ts` and `src/scripts/excerpt.ts`, with an 80% threshold on lines and branches.
+    *   `src/sync/browser.ts` and `src/sync/thumbnail.ts` are excluded, because they need a real Chromium. They are verified by hand with CUJs 1, 3 and 4.
+    *   The DOM environment is not configured here. `tests/excerpt.test.ts` starts with the comment `// @vitest-environment happy-dom`, because `environmentMatchGlobs` no longer exists in Vitest 4.
+    *   `src/pages` and `src/components` are left out: they are verified by hand with the CUJs.
 
-#### 9. `.gitignore` (crear)
+#### 9. `.gitignore` (create)
 
-*   **Tipo / Alcance**: configuración de git.
-*   **Cambios propuestos**: `node_modules/`, `dist/`, `.astro/`, `data/` y `coverage/`.
+*   **Type / Scope**: git configuration.
+*   **Proposed changes**: `node_modules/`, `dist/`, `.astro/`, `data/` and `coverage/`.
 
-#### 10. `src/config.ts` (crear)
+#### 10. `src/config.ts` (create)
 
-*   **Tipo / Alcance**: módulo de TypeScript.
-*   **Cambios propuestos**:
-    *   Constantes únicas del proyecto:
-        *   rutas:
+*   **Type / Scope**: TypeScript module.
+*   **Proposed changes**:
+    *   The project's single set of constants:
+        *   paths:
             *   `DATA_DIR = join(ROOT, 'data')`;
             *   `DB_PATH = join(DATA_DIR, 'app.db')`;
             *   `MEDIA_DIR = join(DATA_DIR, 'media')`;
             *   `SESSION_DIR = join(DATA_DIR, '.session')`;
             *   `LOCK_PATH = join(DATA_DIR, '.sync.lock')`;
         *   Ollama:
-            *   `OLLAMA_HOST = 'http://127.0.0.1:11434'`, `EMBED_MODEL`, `EMBED_BATCH = 32` y `KEEP_ALIVE = '1h'`;
-            *   `OLLAMA_TIMEOUT_MS = 2000`, para las búsquedas;
-            *   `OLLAMA_BATCH_TIMEOUT_MS = 60000`, para los lotes del sync y para `warm()`;
+            *   `OLLAMA_HOST = 'http://127.0.0.1:11434'`, `EMBED_MODEL`, `EMBED_BATCH = 32` and `KEEP_ALIVE = '1h'`;
+            *   `OLLAMA_TIMEOUT_MS = 2000`, for searches;
+            *   `OLLAMA_BATCH_TIMEOUT_MS = 60000`, for the sync batches and for `warm()`;
         *   readapt: `READAPT_BATCH = 500`;
-        *   búsqueda en el cliente: `SEARCH_MODE` (`'single'` o `'two-speed'`, según el paso 0). **El cliente no importa este archivo**, porque usa `process` y `node:path`. `index.astro` le pasa `SEARCH_MODE` y `BROWSE_PAGE` como atributos `data-*` (ver ítem 37);
-        *   búsqueda: `MIN_COSINE`, `FTS_TOP_N = 50`, `VECTOR_TOP_N = 50`, `RRF_K = 60`, `RESULT_LIMIT = 30`, `BROWSE_PAGE = 60`;
-        *   sync: `PAGE_PAUSE_MS = [2000, 5000]`, `RESPONSE_WAIT_MS = 15000` y `END_OF_FEED_RETRIES = 3` (solo si el paso 0 no encuentra una señal de fin);
-        *   navegador: `HEADLESS` y `BROWSER_CHANNEL`, con los valores que fije el paso 0.
-    *   `ROOT = process.cwd()`. Todos los comandos se corren con `npm` desde la raíz del repo, y `npm start` también. No se usa `import.meta.url`, porque después de `astro build` apunta a `dist/server/chunks/`.
-    *   `MIGRATIONS_DIR = join(ROOT, 'src/db/migrations')`. `migrate()` lee los `.sql` del disco en tiempo de ejecución, así que no se empaquetan.
-    *   `PORT = 4321` y `ALLOWED_HOSTS = ['127.0.0.1:4321', 'localhost:4321']`.
+        *   client-side search: `SEARCH_MODE` (`'single'` or `'two-speed'`, per step 0). **The client does not import this file**, because it uses `process` and `node:path`. `index.astro` passes it `SEARCH_MODE` and `BROWSE_PAGE` as `data-*` attributes (see item 37);
+        *   search: `MIN_COSINE`, `FTS_TOP_N = 50`, `VECTOR_TOP_N = 50`, `RRF_K = 60`, `RESULT_LIMIT = 30`, `BROWSE_PAGE = 60`;
+        *   sync: `PAGE_PAUSE_MS = [2000, 5000]`, `RESPONSE_WAIT_MS = 15000` and `END_OF_FEED_RETRIES = 3` (only if step 0 finds no end signal);
+        *   browser: `HEADLESS` and `BROWSER_CHANNEL`, with the values step 0 sets.
+    *   `ROOT = process.cwd()`. Every command is run with `npm` from the repo root, and `npm start` too. `import.meta.url` is not used, because after `astro build` it points to `dist/server/chunks/`.
+    *   `MIGRATIONS_DIR = join(ROOT, 'src/db/migrations')`. `migrate()` reads the `.sql` files from disk at runtime, so they are not bundled.
+    *   `PORT = 4321` and `ALLOWED_HOSTS = ['127.0.0.1:4321', 'localhost:4321']`.
 
-#### 11. `src/domain/post.ts` (crear)
+#### 11. `src/domain/post.ts` (create)
 
-*   **Tipo / Alcance**: tipos de dominio.
-*   **Cambios propuestos**:
+*   **Type / Scope**: domain types.
+*   **Proposed changes**:
     *   `SourceName = 'instagram' | 'linkedin'`.
-    *   `MediaType = 'image' | 'video' | 'carousel' | 'text'`. `article` y `document` se agregan con LinkedIn.
-    *   `Filters`, `SearchResultDto` y `SearchResponse`, tal como están en la sección Búsqueda del Plan Técnico.
-    *   `PostDraft` y `Post` (`externalId` es el shortcode):
+    *   `MediaType = 'image' | 'video' | 'carousel' | 'text'`. `article` and `document` are added with LinkedIn.
+    *   `Filters`, `SearchResultDto` and `SearchResponse`, as they are in the Search section of the Technical Plan.
+    *   `PostDraft` and `Post` (`externalId` is the shortcode):
 
         ```ts
         type PostDraft = {
@@ -894,11 +894,11 @@ Las versiones de las dependencias se fijan exactas en `package.json` al hacer el
 
     *   `toPostId(source, externalId)`.
 
-#### 12. `src/sources/source.ts` (crear)
+#### 12. `src/sources/source.ts` (create)
 
-*   **Tipo / Alcance**: interfaz Strategy.
-*   **Cambios propuestos**:
-    *   La interfaz:
+*   **Type / Scope**: Strategy interface.
+*   **Proposed changes**:
+    *   The interface:
 
         ```ts
         interface Source {
@@ -917,229 +917,229 @@ Las versiones de las dependencias se fijan exactas en `package.json` al hacer el
         }
         ```
 
-    *   `class AdaptError extends Error { externalId?: string }`, `class FeedError extends Error {}` y `class SessionError extends Error {}`.
+    *   `class AdaptError extends Error { externalId?: string }`, `class FeedError extends Error {}` and `class SessionError extends Error {}`.
 
-#### 13. `src/sources/instagram/client.ts` (crear)
+#### 13. `src/sources/instagram/client.ts` (create)
 
-*   **Tipo / Alcance**: implementación de Instagram, parte de navegación.
-*   **Cambios propuestos**:
-    *   `savedUrl(username)` (`https://www.instagram.com/<username>/saved/all-posts/`: la URL lleva el usuario, así que es una función y el sync recibe el usuario en el paso 2), `isSavedResponse`, `isLoginRedirect` (`/accounts/login`, `/challenge`), `extractItems` y `externalIdOf` (lee `item.code`), con los valores exactos que salgan del paso 0.
-    *   `extractItems` lanza `FeedError` si falta la lista de items o la señal de fin. **Nunca** devuelve `hasMore: false` porque falte el campo.
-    *   No hace llamadas de red propias.
+*   **Type / Scope**: Instagram implementation, navigation part.
+*   **Proposed changes**:
+    *   `savedUrl(username)` (`https://www.instagram.com/<username>/saved/all-posts/`: the URL carries the username, so it is a function and the sync receives the username in step 2), `isSavedResponse`, `isLoginRedirect` (`/accounts/login`, `/challenge`), `extractItems` and `externalIdOf` (reads `item.code`), with the exact values that come out of step 0.
+    *   `extractItems` throws `FeedError` if the item list or the end signal is missing. It **never** returns `hasMore: false` because the field is missing.
+    *   It makes no network calls of its own.
 
-#### 14. `src/sources/instagram/adapter.ts` (crear)
+#### 14. `src/sources/instagram/adapter.ts` (create)
 
-*   **Tipo / Alcance**: Adapter.
-*   **Cambios propuestos**:
-    *   `adapt(item): PostDraft` lee los campos de las rutas confirmadas en el paso 0.
-    *   `altText` es la unión de los `accessibility_caption` de la media, si vienen.
-    *   `mediaType` sale del tipo de media del item.
-    *   `thumbnailUrl` es la imagen más chica que mida al menos 320 px de ancho. Si ninguna llega a 320 px, se usa la más grande. Si no hay ninguna imagen, es `null`.
-    *   Quita los caracteres de control (`[\u0000-\u0008\u000B\u000C\u000E-\u001F]`) de `text`, `altText` y del autor. Así un caption no puede traer los centinelas `\u0002` y `\u0003` del snippet.
-    *   `externalId` es el shortcode (`code`).
-    *   `url` es `https://www.instagram.com/reel/<code>/` para los reels y `https://www.instagram.com/p/<code>/` para el resto.
-    *   Valida `code` y `media_type` (1, 2 u 8): si falta alguno, lanza `AdaptError`. Si falta `user`, como pasa en algunos anuncios guardados, usa `author.handle = 'desconocido'`.
+*   **Type / Scope**: Adapter.
+*   **Proposed changes**:
+    *   `adapt(item): PostDraft` reads the fields from the paths confirmed in step 0.
+    *   `altText` is the join of the media's `accessibility_caption` values, if present.
+    *   `mediaType` comes from the item's media type.
+    *   `thumbnailUrl` is the smallest image that is at least 320 px wide. If none reaches 320 px, the largest one is used. If there is no image, it is `null`.
+    *   Strips control characters (`[\u0000-\u0008\u000B\u000C\u000E-\u001F]`) from `text`, `altText` and the author. That way a caption cannot carry the snippet's `\u0002` and `\u0003` sentinels.
+    *   `externalId` is the shortcode (`code`).
+    *   `url` is `https://www.instagram.com/reel/<code>/` for reels and `https://www.instagram.com/p/<code>/` for the rest.
+    *   Validates `code` and `media_type` (1, 2 or 8): if either is missing, it throws `AdaptError`. If `user` is missing, as happens with some saved ads, it uses `author.handle = 'desconocido'`.
     *   `ADAPTER_VERSION = 1`.
 
-#### 14b. `src/sources/instagram/index.ts` (crear)
+#### 14b. `src/sources/instagram/index.ts` (create)
 
-*   **Tipo / Alcance**: arma la fuente.
-*   **Cambios propuestos**: `export const instagram: Source = { name: 'instagram', ...client, adapt, adapterVersion: ADAPTER_VERSION }`.
+*   **Type / Scope**: assembles the source.
+*   **Proposed changes**: `export const instagram: Source = { name: 'instagram', ...client, adapt, adapterVersion: ADAPTER_VERSION }`.
 
-#### 15. `src/sources/registry.ts` (crear)
+#### 15. `src/sources/registry.ts` (create)
 
-*   **Tipo / Alcance**: Registry.
-*   **Cambios propuestos**: `export const sources = { instagram } satisfies Record<string, Source>` y `getSource(name: string): Source`, que lanza un error con la lista de fuentes válidas si el nombre no existe.
+*   **Type / Scope**: Registry.
+*   **Proposed changes**: `export const sources = { instagram } satisfies Record<string, Source>` and `getSource(name: string): Source`, which throws an error with the list of valid sources if the name does not exist.
 
-#### 16. `src/db/schema.ts` (crear)
+#### 16. `src/db/schema.ts` (create)
 
-*   **Tipo / Alcance**: schema de Drizzle.
-*   **Cambios propuestos**:
-    *   Tablas `posts` y `sync_state`, con las columnas de la tabla del Plan Técnico.
-    *   `embedding` es `blob({ mode: 'buffer' })`.
-    *   `deleted_at`, `published_at` e `imported_at` son enteros (epoch en ms).
+*   **Type / Scope**: Drizzle schema.
+*   **Proposed changes**:
+    *   `posts` and `sync_state` tables, with the columns from the Technical Plan table.
+    *   `embedding` is `blob({ mode: 'buffer' })`.
+    *   `deleted_at`, `published_at` and `imported_at` are integers (epoch in ms).
 
-#### 17. `src/db/migrations/0000_*.sql` (generado) y `src/db/migrations/0001_fts.sql` (custom)
+#### 17. `src/db/migrations/0000_*.sql` (generated) and `src/db/migrations/0001_fts.sql` (custom)
 
-*   **Tipo / Alcance**: migraciones.
-*   **Cambios propuestos**:
-    *   La `0000` la genera `drizzle-kit generate`.
-    *   La `0001` se crea con `npm run db:generate -- --custom --name=fts` y contiene `CREATE VIRTUAL TABLE posts_fts USING fts5(post_id UNINDEXED, text, alt_text, author, tokenize='unicode61 remove_diacritics 2')`.
+*   **Type / Scope**: migrations.
+*   **Proposed changes**:
+    *   `0000` is generated by `drizzle-kit generate`.
+    *   `0001` is created with `npm run db:generate -- --custom --name=fts` and contains `CREATE VIRTUAL TABLE posts_fts USING fts5(post_id UNINDEXED, text, alt_text, author, tokenize='unicode61 remove_diacritics 2')`.
 
-#### 18. `src/db/client.ts` (crear)
+#### 18. `src/db/client.ts` (create)
 
-*   **Tipo / Alcance**: Singleton de la conexión.
-*   **Cambios propuestos**:
-    *   Crea `DATA_DIR` y `MEDIA_DIR` si no existen.
-    *   Abre `better-sqlite3` en `DB_PATH` y aplica `journal_mode = WAL` y `foreign_keys = ON`.
-    *   Corre `migrate(db, { migrationsFolder: MIGRATIONS_DIR })`.
-    *   Exporta `getDb()`, que abre la conexión de forma perezosa la primera vez que se la llama. Importar el módulo no crea `data/` ni abre la base, así que los tests no tocan `data/app.db`.
-    *   Guarda la instancia en `globalThis`, para que la recarga en caliente (HMR) de `astro dev` no abra conexiones de más.
-    *   `createDb(path)` permite usar `':memory:'` en los tests.
+*   **Type / Scope**: connection Singleton.
+*   **Proposed changes**:
+    *   Creates `DATA_DIR` and `MEDIA_DIR` if they do not exist.
+    *   Opens `better-sqlite3` at `DB_PATH` and applies `journal_mode = WAL` and `foreign_keys = ON`.
+    *   Runs `migrate(db, { migrationsFolder: MIGRATIONS_DIR })`.
+    *   Exports `getDb()`, which opens the connection lazily the first time it is called. Importing the module does not create `data/` or open the database, so tests do not touch `data/app.db`.
+    *   Stores the instance on `globalThis`, so that `astro dev`'s hot module reload (HMR) does not open extra connections.
+    *   `createDb(path)` allows using `':memory:'` in tests.
 
-#### 19. `src/db/post-repository.ts` (crear)
+#### 19. `src/db/post-repository.ts` (create)
 
-*   **Tipo / Alcance**: Repository, el único lugar con SQL.
-*   **Cambios propuestos**: `createPostRepository(db)` devuelve un objeto con los métodos de abajo.
-    *   **Todos los métodos son sincrónicos.** Usan `.get()`, `.all()` y `.run()` de Drizzle (o `db.get`, `db.all` y `db.run` con `sql`), sin `async` y sin `await`. `transaction(fn)` es `db.transaction(() => fn())` y devuelve lo que devuelve `fn`. Es lo que permite llamarlos desde `processItems` dentro de una transacción de better-sqlite3.
-    *   **Consultas del sync:**
-        *   `savedOrderOf(source, externalId)`: devuelve el `saved_order` del post (incluidos los borrados), o `null` si no existe. Un post es "conocido" si el resultado no es `null`;
-        *   `needsThumbnail(source, externalId)`: devuelve verdadero solo si el post existe, no está borrado (`deleted_at IS NULL`) y no tiene `thumbnail_path`.
-    *   **Escritura:**
+*   **Type / Scope**: Repository, the only place with SQL.
+*   **Proposed changes**: `createPostRepository(db)` returns an object with the methods below.
+    *   **All methods are synchronous.** They use Drizzle's `.get()`, `.all()` and `.run()` (or `db.get`, `db.all` and `db.run` with `sql`), with no `async` and no `await`. `transaction(fn)` is `db.transaction(() => fn())` and returns whatever `fn` returns. This is what allows calling them from `processItems` inside a better-sqlite3 transaction.
+    *   **Sync queries:**
+        *   `savedOrderOf(source, externalId)`: returns the post's `saved_order` (deleted ones included), or `null` if it does not exist. A post is "known" if the result is not `null`;
+        *   `needsThumbnail(source, externalId)`: returns true only if the post exists, is not deleted (`deleted_at IS NULL`) and has no `thumbnail_path`.
+    *   **Writes:**
         *   `transaction(fn)`;
-        *   `insert(post)`: escribe `posts` (con `thumbnail_path = NULL`) y `posts_fts`;
+        *   `insert(post)`: writes `posts` (with `thumbnail_path = NULL`) and `posts_fts`;
         *   `setThumbnail(id, path, url)`;
         *   `softDelete(id): { found: boolean; thumbnailPath: string | null }`:
-            *   si el post no existe o ya tiene `deleted_at`, devuelve `found: false` y no escribe nada;
-            *   si no, marca `deleted_at`, borra la fila de `posts_fts` y devuelve `found: true`.
-    *   **Búsqueda:**
-        *   `searchKeyword(ftsQuery, filters, limit)`: hace el MATCH con `snippet(posts_fts, -1, char(2), char(3), '…', 12)`, que devuelve texto crudo con centinelas y no HTML, y ordena por `rank`;
+            *   if the post does not exist or already has `deleted_at`, it returns `found: false` and writes nothing;
+            *   otherwise, it sets `deleted_at`, deletes the row from `posts_fts` and returns `found: true`.
+    *   **Search:**
+        *   `searchKeyword(ftsQuery, filters, limit)`: runs the MATCH with `snippet(posts_fts, -1, char(2), char(3), '…', 12)`, which returns raw text with sentinels and not HTML, and orders by `rank`;
         *   `browse(filters, offset, limit)`;
         *   `getByIds(ids)`;
-        *   `facets()`: devuelve `{ sources: SourceName[]; types: MediaType[]; authors: { handle, name, count }[] }` para los filtros. Los autores van ordenados por `count` descendente;
+        *   `facets()`: returns `{ sources: SourceName[]; types: MediaType[]; authors: { handle, name, count }[] }` for the filters. Authors are sorted by `count` descending;
     *   **Embeddings:**
         *   `pendingEmbeddings(model, limit)`;
         *   `setEmbedding(id, vector, model)`;
-        *   `loadVectors(model)`: devuelve los ids, los buffers y los metadatos para filtrar, solo de los posts no borrados.
-    *   **Estado del sync:**
+        *   `loadVectors(model)`: returns the ids, the buffers and the filter metadata, only for non-deleted posts.
+    *   **Sync state:**
         *   `getSyncState(source)`;
         *   `saveSyncState(state)`.
     *   **Readapt:**
-        *   `iterateRaw(source, belowVersion, afterId, limit)`: devuelve `id` y `raw_json` de los posts con `adapter_version < belowVersion`. Pagina por clave (`WHERE id > ? ORDER BY id LIMIT ?`) en vez de usar `.iterate()`, porque better-sqlite3 no deja escribir mientras hay un iterador abierto en la misma conexión;
+        *   `iterateRaw(source, belowVersion, afterId, limit)`: returns `id` and `raw_json` for posts with `adapter_version < belowVersion`. It paginates by key (`WHERE id > ? ORDER BY id LIMIT ?`) instead of using `.iterate()`, because better-sqlite3 does not allow writes while an iterator is open on the same connection;
         *   `updateFromDraft(id, draft, adapterVersion)`:
-            *   actualiza `posts`;
-            *   actualiza `posts_fts` **solo si el post no está borrado**, para que un post borrado no vuelva a aparecer en la búsqueda;
-            *   si cambió el texto que se embebe, pone `embedding` en `NULL`;
-            *   no toca `saved_order`, `imported_at`, `deleted_at` ni `thumbnail_path`.
-    *   **Otros:**
+            *   updates `posts`;
+            *   updates `posts_fts` **only if the post is not deleted**, so a deleted post does not show up in search again;
+            *   if the embedded text changed, sets `embedding` to `NULL`;
+            *   does not touch `saved_order`, `imported_at`, `deleted_at` or `thumbnail_path`.
+    *   **Other:**
         *   `dataVersion()`.
-    *   Las queries FTS usan el template `sql` de Drizzle con parámetros, nunca concatenación.
+    *   FTS queries use Drizzle's `sql` template with parameters, never concatenation.
 
-#### 20. `tests/adapter.test.ts` (crear)
+#### 20. `tests/adapter.test.ts` (create)
 
-*   **Tipo / Alcance**: test unitario.
-*   **Cambios propuestos**:
-    *   Los tres fixtures dan el `PostDraft` esperado: tipo, url, autor, texto, altText y thumbnailUrl.
-    *   Un item sin `code`: `externalIdOf` y `adapt` lanzan `AdaptError` con `externalId` indefinido.
-    *   Un item con `code` y sin `media_type` reconocible: `adapt` lanza `AdaptError` con `externalId === code`.
-    *   Un item sin `user` (anuncio): `author.handle === 'desconocido'`, sin error.
-    *   Un caption con `\u0002` o `\u0003` sale sin esos caracteres.
-    *   `extractItems(page.json)` devuelve la cantidad de items esperada y `hasMore === true`.
-    *   Con una página final recortada (`last-page.json`), devuelve `hasMore === false`.
-    *   Con un JSON sin la señal de fin, lanza `FeedError`.
+*   **Type / Scope**: unit test.
+*   **Proposed changes**:
+    *   The three fixtures produce the expected `PostDraft`: type, url, author, text, altText and thumbnailUrl.
+    *   An item without `code`: `externalIdOf` and `adapt` throw `AdaptError` with an undefined `externalId`.
+    *   An item with `code` and no recognizable `media_type`: `adapt` throws `AdaptError` with `externalId === code`.
+    *   An item without `user` (an ad): `author.handle === 'desconocido'`, no error.
+    *   A caption with `\u0002` or `\u0003` comes out without those characters.
+    *   `extractItems(page.json)` returns the expected number of items and `hasMore === true`.
+    *   With a trimmed final page (`last-page.json`), it returns `hasMore === false`.
+    *   With a JSON without the end signal, it throws `FeedError`.
 
-#### 21. `tests/post-repository.test.ts` (crear)
+#### 21. `tests/post-repository.test.ts` (create)
 
-*   **Tipo / Alcance**: test de integración con SQLite en memoria.
-*   **Cambios propuestos**:
-    *   `insert` deja el post buscable por FTS.
-    *   Una búsqueda sin tildes encuentra texto con tildes (`remove_diacritics`).
-    *   `softDelete` lo saca de la búsqueda y devuelve `found: true`, y `savedOrderOf` sigue devolviendo su valor.
-    *   Un segundo `softDelete` sobre el mismo post devuelve `found: false` y no escribe nada. Lo mismo pasa con un id inexistente.
-    *   `savedOrderOf` devuelve `null` para un post inexistente.
-    *   `updateFromDraft` sobre un post borrado no lo vuelve a poner en `posts_fts`.
-    *   `pendingEmbeddings` devuelve los posts sin vector y los de un modelo distinto, y no los borrados.
+*   **Type / Scope**: integration test with in-memory SQLite.
+*   **Proposed changes**:
+    *   `insert` makes the post searchable by FTS.
+    *   A search without accents finds text with accents (`remove_diacritics`).
+    *   `softDelete` removes it from search and returns `found: true`, and `savedOrderOf` still returns its value.
+    *   A second `softDelete` on the same post returns `found: false` and writes nothing. The same happens with a nonexistent id.
+    *   `savedOrderOf` returns `null` for a nonexistent post.
+    *   `updateFromDraft` on a deleted post does not put it back in `posts_fts`.
+    *   `pendingEmbeddings` returns the posts with no vector and those from a different model, and not the deleted ones.
 
-### Paso 2: sync de Instagram
+### Step 2: Instagram sync
 
-#### 22. `src/sync/run.ts` (crear)
+#### 22. `src/sync/run.ts` (create)
 
-*   **Tipo / Alcance**: orquestación del sync.
-*   **Cambios propuestos**: la lógica del sync, sin navegador. Las fases van en el orden del Plan Técnico: primero se escribe, después se descarga.
-    *   **`processItems(items, ctx): { stop: 'watermark' | 'limit' | null; pendingThumbnails: { id, externalId, url }[] }`** es la fase sync y corre dentro de `repo.transaction`.
-        *   No contiene ningún `await`.
-        *   Aplica el algoritmo del Plan Técnico: `externalIdOf`, watermark (ignorado con `ctx.full`), conocido o nuevo, `adapt`, `saved_order` con `ctx.prevSavedOrder` e `insert` con `thumbnail_path = NULL`. Corta al llegar al límite.
-        *   Junta las miniaturas pendientes: las de los posts insertados y las de los conocidos para los que `needsThumbnail` da verdadero. En los dos casos usa la URL de esta respuesta.
-        *   Los `AdaptError` se cuentan como fallo y no cambian `ctx.prevSavedOrder`.
-    *   **`downloadPending(pending, ctx)`** es la fase async y corre fuera de la transacción. Llama al `downloadThumbnail` inyectado y, si la descarga funciona, a `repo.setThumbnail`.
-    *   **`ctx`** lleva:
-        *   `repo`, `source`, `full`, `limit` y `runStartMs`;
-        *   el estado de la corrida: `firstSeenId`, `newCount` y `prevSavedOrder` (que arranca en `null`);
+*   **Type / Scope**: sync orchestration.
+*   **Proposed changes**: the sync logic, without a browser. The phases follow the Technical Plan's order: write first, download afterwards.
+    *   **`processItems(items, ctx): { stop: 'watermark' | 'limit' | null; pendingThumbnails: { id, externalId, url }[] }`** is the sync phase and runs inside `repo.transaction`.
+        *   It contains no `await`.
+        *   It applies the Technical Plan's algorithm: `externalIdOf`, watermark (ignored with `ctx.full`), known or new, `adapt`, `saved_order` with `ctx.prevSavedOrder` and `insert` with `thumbnail_path = NULL`. It stops when it reaches the limit.
+        *   It collects the pending thumbnails: those of the inserted posts and those of known posts for which `needsThumbnail` is true. In both cases it uses this response's URL.
+        *   `AdaptError`s are counted as failures and do not change `ctx.prevSavedOrder`.
+    *   **`downloadPending(pending, ctx)`** is the async phase and runs outside the transaction. It calls the injected `downloadThumbnail` and, if the download works, `repo.setThumbnail`.
+    *   **`ctx`** carries:
+        *   `repo`, `source`, `full`, `limit` and `runStartMs`;
+        *   the run state: `firstSeenId`, `newCount` and `prevSavedOrder` (which starts at `null`);
         *   `counts: SyncSummary`.
     *   **`closeRun(ctx, outcome: 'watermark' | 'end-of-feed' | 'limit' | 'error', error?)`**:
-        *   con `watermark` o `end-of-feed`, pone el watermark en `firstSeenId`, y con `end-of-feed` marca `backfill_complete`;
-        *   con `limit` o `error`, no toca el watermark;
-        *   siempre guarda `sync_state`, con `last_status = 'ok'` para `watermark` y `end-of-feed`, `'limit'` o `'error'`, más `last_error`.
-    *   **`SyncSummary`** es `{ new, known, adaptFailures, thumbnailFailures, embedPending, stop }`.
-    *   Los errores no esperados se guardan en `sync_state.last_error` y se relanzan.
+        *   with `watermark` or `end-of-feed`, sets the watermark to `firstSeenId`, and with `end-of-feed` marks `backfill_complete`;
+        *   with `limit` or `error`, does not touch the watermark;
+        *   always saves `sync_state`, with `last_status = 'ok'` for `watermark` and `end-of-feed`, `'limit'` or `'error'`, plus `last_error`.
+    *   **`SyncSummary`** is `{ new, known, adaptFailures, thumbnailFailures, embedPending, stop }`.
+    *   Unexpected errors are stored in `sync_state.last_error` and rethrown.
 
-#### 22b. `src/sync/browser.ts` (crear)
+#### 22b. `src/sync/browser.ts` (create)
 
-*   **Tipo / Alcance**: el bucle del navegador. Se excluye de la cobertura porque necesita Chromium real; se verifica a mano con los CUJ 1, 3 y 4.
-*   **Cambios propuestos**: `runSync({ source, context, repo, limit, full }): Promise<SyncSummary>`.
-    *   Usa la página que ya trae el contexto persistente (`context.pages()[0] ?? await context.newPage()`).
-    *   Registra `page.on('response')` **antes** de `page.goto(source.savedUrl)`, y encola cada respuesta que cumple `source.isSavedResponse`.
-    *   Si la URL cumple `source.isLoginRedirect`, lanza `SessionError`, que sale con el código 2.
-    *   **Por cada respuesta:**
+*   **Type / Scope**: the browser loop. Excluded from coverage because it needs a real Chromium; verified by hand with CUJs 1, 3 and 4.
+*   **Proposed changes**: `runSync({ source, context, repo, limit, full }): Promise<SyncSummary>`.
+    *   Uses the page the persistent context already has (`context.pages()[0] ?? await context.newPage()`).
+    *   Registers `page.on('response')` **before** `page.goto(source.savedUrl)`, and queues each response that satisfies `source.isSavedResponse`.
+    *   If the URL satisfies `source.isLoginRedirect`, it throws `SessionError`, which exits with code 2.
+    *   **For each response:**
         1. `response.text()`;
-        2. limpieza según el formato medido en el paso 0;
+        2. cleanup according to the format measured in step 0;
         3. `extractItems`;
         4. `repo.transaction(() => processItems(items, ctx))`;
         5. `downloadPending(pending, ctx)`.
-    *   **Fin de la corrida:**
-        *   si `processItems` devuelve un `stop` distinto de `null`, llama a `closeRun(ctx, stop)` y sale;
-        *   con `hasMore === false`, llama a `closeRun(ctx, 'end-of-feed')` y sale.
-    *   **Página siguiente:** pausa `PAGE_PAUSE_MS`, `page.mouse.move(ancho / 2, alto / 2)` y `page.mouse.wheel(0, 5000)`. Después espera la siguiente respuesta con un timeout de `RESPONSE_WAIT_MS`. Dentro de esa espera vuelve a hacer scroll cada 3 s mientras no llegue nada (agregado en el paso 2: en el spike, un solo scroll a veces no disparaba la página siguiente).
-    *   **Errores:** un timeout, o un `FeedError` lanzado por `extractItems`, llaman a `closeRun(ctx, 'error', err)` y se relanzan como `FeedError`, que sale con el código 1.
-    *   **Cola del historial (híbrido, agregado en el paso 2):** si no llega respuesta en `RESPONSE_WAIT_MS` y la última página tenía `more_available: true` y cursor, la corrida pasa a pedir ella misma `source.nextPageUrl(json)` con `fetch` dentro de la página, con los headers `x-*` y `accept` de la última request de la grilla. La respuesta llega por el mismo listener y sigue el mismo camino. Desde ahí pide cada página así, con la misma pausa. Un status distinto de 2xx es `FeedError`.
-    *   **Excepción:** solo si el paso 0 no encontró ninguna señal de fin, `END_OF_FEED_RETRIES` scrolls sin respuesta cuentan como fin del feed.
+    *   **End of the run:**
+        *   if `processItems` returns a `stop` other than `null`, it calls `closeRun(ctx, stop)` and exits;
+        *   with `hasMore === false`, it calls `closeRun(ctx, 'end-of-feed')` and exits.
+    *   **Next page:** pause `PAGE_PAUSE_MS`, `page.mouse.move(width / 2, height / 2)` and `page.mouse.wheel(0, 5000)`. Then it waits for the next response with a `RESPONSE_WAIT_MS` timeout. During that wait it scrolls again every 3 s while nothing arrives (added in step 2: in the spike, a single scroll sometimes did not trigger the next page).
+    *   **Errors:** a timeout, or a `FeedError` thrown by `extractItems`, call `closeRun(ctx, 'error', err)` and are rethrown as `FeedError`, which exits with code 1.
+    *   **History tail (hybrid, added in step 2):** if no response arrives within `RESPONSE_WAIT_MS` and the last page had `more_available: true` and a cursor, the run switches to requesting `source.nextPageUrl(json)` itself with `fetch` inside the page, with the `x-*` and `accept` headers of the grid's last request. The response arrives through the same listener and follows the same path. From then on it requests each page this way, with the same pause. A non-2xx status is a `FeedError`.
+    *   **Exception:** only if step 0 found no end signal, `END_OF_FEED_RETRIES` scrolls with no response count as the end of the feed.
 
-#### 23. `src/sync/thumbnail.ts` (crear)
+#### 23. `src/sync/thumbnail.ts` (create)
 
-*   **Tipo / Alcance**: descarga de miniaturas.
-*   **Cambios propuestos**:
-    *   `downloadThumbnail(request: APIRequestContext, url, source, externalId)` guarda el archivo en `MEDIA_DIR/<source>_<externalId>.<ext>`.
-    *   La extensión sale del content-type: `jpg`, `webp` o `png`.
-    *   Devuelve la ruta relativa a `MEDIA_DIR`, o `null` si falla. Cuentan como fallo un status distinto de 2xx, otro content-type (por ejemplo, avif o heic) y un error de red. Si falla, deja una línea de log con el `externalId`.
+*   **Type / Scope**: thumbnail download.
+*   **Proposed changes**:
+    *   `downloadThumbnail(request: APIRequestContext, url, source, externalId)` stores the file at `MEDIA_DIR/<source>_<externalId>.<ext>`.
+    *   The extension comes from the content-type: `jpg`, `webp` or `png`.
+    *   Returns the path relative to `MEDIA_DIR`, or `null` if it fails. A non-2xx status, another content-type (for example, avif or heic) and a network error count as failures. If it fails, it leaves a log line with the `externalId`.
 
-#### 24. `scripts/sync.ts` (crear)
+#### 24. `scripts/sync.ts` (create)
 
-*   **Tipo / Alcance**: CLI.
-*   **Cambios propuestos**:
-    *   Lee los argumentos con `parseArgs` de `node:util`, con `allowPositionals: true`:
-        *   la fuente es posicional;
-        *   `--limit` es `type: 'string'` y se valida como entero positivo; si no lo es, sale con 1. Sin `--limit`, no hay límite;
-        *   `--login` y `--full` son booleanos.
-    *   **Usuario de Instagram (agregado en el paso 2):** la URL de guardados lleva el usuario, así que el CLI lo lee de `INSTAGRAM_USERNAME` en un `.env` en la raíz (con `process.loadEnvFile()`, sin dependencias). `.env` está en `.gitignore`. Si falta o no es un usuario válido, sale con 1.
-    *   Hace `mkdirSync(DATA_DIR, { recursive: true })` **antes** de tomar el lock, porque en el primer sync `data/` todavía no existe.
-    *   Toma el lock `LOCK_PATH` con `fs.openSync(path, 'wx')` y escribe el PID adentro.
-        *   Si da `EEXIST` y ese PID sigue vivo, sale con el código 3. Vivo quiere decir que `process.kill(pid, 0)` no lanza, o que lanza con `EPERM`.
-        *   Si el PID ya no existe (`ESRCH`), borra el lock viejo y lo vuelve a tomar.
-        *   El lock se borra en un `finally`. No hay handler propio de `SIGINT`: si el proceso muere, el chequeo del PID limpia el lock en la corrida siguiente.
-    *   Abre `chromium.launchPersistentContext(SESSION_DIR, { headless: login ? false : HEADLESS, channel: BROWSER_CHANNEL })` y lo cierra en un `finally`.
-    *   Con `--login`:
-        1. abre `source.savedUrl`, que redirige al login;
-        2. espera con `page.waitForURL(<ruta de guardados>, { timeout: 0 })` a que inicies sesión;
-        3. cierra.
-    *   Sin `--login`, llama a `runSync` y después a `embedPending`. Imprime el `SyncSummary` en una línea.
-    *   Códigos de salida:
-        *   `0`: terminó bien;
+*   **Type / Scope**: CLI.
+*   **Proposed changes**:
+    *   Reads the arguments with `parseArgs` from `node:util`, with `allowPositionals: true`:
+        *   the source is positional;
+        *   `--limit` is `type: 'string'` and is validated as a positive integer; if it is not, it exits with 1. Without `--limit`, there is no limit;
+        *   `--login` and `--full` are booleans.
+    *   **Instagram username (added in step 2):** the saved posts URL carries the username, so the CLI reads it from `INSTAGRAM_USERNAME` in a `.env` at the root (with `process.loadEnvFile()`, no dependencies). `.env` is in `.gitignore`. If it is missing or not a valid username, it exits with 1.
+    *   Runs `mkdirSync(DATA_DIR, { recursive: true })` **before** taking the lock, because on the first sync `data/` does not exist yet.
+    *   Takes the `LOCK_PATH` lock with `fs.openSync(path, 'wx')` and writes the PID into it.
+        *   If it gets `EEXIST` and that PID is still alive, it exits with code 3. Alive means that `process.kill(pid, 0)` does not throw, or throws with `EPERM`.
+        *   If the PID no longer exists (`ESRCH`), it deletes the stale lock and takes it again.
+        *   The lock is deleted in a `finally`. There is no custom `SIGINT` handler: if the process dies, the PID check cleans up the lock on the next run.
+    *   Opens `chromium.launchPersistentContext(SESSION_DIR, { headless: login ? false : HEADLESS, channel: BROWSER_CHANNEL })` and closes it in a `finally`.
+    *   With `--login`:
+        1. opens `source.savedUrl`, which redirects to login;
+        2. waits with `page.waitForURL(<saved posts path>, { timeout: 0 })` for you to log in;
+        3. closes.
+    *   Without `--login`, it calls `runSync` and then `embedPending`. It prints the `SyncSummary` on one line.
+    *   Exit codes:
+        *   `0`: finished successfully;
         *   `1`: error;
-        *   `2`: sesión vencida o verificación de Instagram;
-        *   `3`: el perfil está bloqueado porque hay otro sync corriendo;
-        *   `130`: interrumpido con Ctrl+C. Playwright cierra el navegador; el estado queda como en un error y el lock se limpia en la corrida siguiente.
+        *   `2`: expired session or Instagram verification;
+        *   `3`: the profile is locked because another sync is running;
+        *   `130`: interrupted with Ctrl+C. Playwright closes the browser; the state is left as after an error and the lock is cleaned up on the next run.
 
-#### 25. `tests/sync-run.test.ts` (crear)
+#### 25. `tests/sync-run.test.ts` (create)
 
-*   **Tipo / Alcance**: test de integración de `processItems` con SQLite en memoria y fixtures.
-*   **Cambios propuestos**: un feed simulado de 3 páginas armado con los fixtures, con ids distintos.
-    *   (a) La primera corrida con límite 4 importa los 4 primeros.
-    *   (b) La segunda corrida importa el resto y marca `backfill_complete`.
-    *   (c) Agregar 2 posts arriba: la tercera corrida importa solo esos 2, para en el watermark y les da un `saved_order` mayor.
-    *   (d) Interrupción: cortar después de la primera página de nuevos y volver a correr. El total y el **orden** (`ORDER BY saved_order DESC`) son iguales a los de una corrida sin interrupción.
-    *   En (a), (b) y (c), además del total, se verifica que el orden por `saved_order DESC` es igual al orden del feed simulado.
-    *   (e) Un post borrado no se vuelve a importar y su miniatura no se vuelve a descargar.
-    *   (f) Un `AdaptError` cuenta como fallo y no frena la corrida. Si el que falla es el primer ítem, el siguiente nuevo recibe `runStartMs`.
-    *   (j) Con `limit = 4` y una página de 12 items nuevos, `downloadThumbnail` (simulado) se llama exactamente 4 veces.
-    *   (k) Un post conocido, no borrado y sin miniatura entra en `pendingThumbnails`. Uno borrado, no.
-    *   (g) `--full` importa un post que quedó debajo del watermark.
-    *   (h) Una corrida que termina con error (`closeRun(ctx, 'error')`) no cambia el watermark ni `backfill_complete`.
-    *   (i) `processItems` es sincrónica: el test la llama dentro de `repo.transaction` y verifica que no devuelve una promesa.
+*   **Type / Scope**: integration test of `processItems` with in-memory SQLite and fixtures.
+*   **Proposed changes**: a simulated 3-page feed built from the fixtures, with distinct ids.
+    *   (a) The first run with limit 4 imports the first 4.
+    *   (b) The second run imports the rest and marks `backfill_complete`.
+    *   (c) Add 2 posts on top: the third run imports only those 2, stops at the watermark and gives them a higher `saved_order`.
+    *   (d) Interruption: cut off after the first page of new posts and run again. The total and the **order** (`ORDER BY saved_order DESC`) are the same as in a run with no interruption.
+    *   In (a), (b) and (c), besides the total, it checks that the order by `saved_order DESC` matches the order of the simulated feed.
+    *   (e) A deleted post is not imported again and its thumbnail is not downloaded again.
+    *   (f) An `AdaptError` counts as a failure and does not stop the run. If the failing one is the first item, the next new one gets `runStartMs`.
+    *   (j) With `limit = 4` and a page of 12 new items, the (mocked) `downloadThumbnail` is called exactly 4 times.
+    *   (k) A known, non-deleted post without a thumbnail goes into `pendingThumbnails`. A deleted one does not.
+    *   (g) `--full` imports a post that ended up below the watermark.
+    *   (h) A run that ends with an error (`closeRun(ctx, 'error')`) does not change the watermark or `backfill_complete`.
+    *   (i) `processItems` is synchronous: the test calls it inside `repo.transaction` and checks that it does not return a promise.
 
-#### 26. `src/embeddings/ollama.ts` (crear)
+#### 26. `src/embeddings/ollama.ts` (create)
 
-*   **Tipo / Alcance**: cliente de embeddings.
-*   **Cambios propuestos**:
+*   **Type / Scope**: embeddings client.
+*   **Proposed changes**:
     *   `embeddingText(post)`.
     *   `embed`:
 
@@ -1159,272 +1159,272 @@ Las versiones de las dependencias se fijan exactas en `package.json` al hacer el
         }
         ```
 
-        *   Lanza `OllamaUnavailableError` si la conexión es rechazada, si vence el timeout o si el status no es 2xx.
-        *   Si se aborta la señal del llamador (`opts.signal.aborted`), relanza el `AbortError` tal cual: no cuenta como "Ollama no responde".
-        *   Normaliza cada vector a norma L2 = 1.
-    *   `embedPending(repo)` (usa `repo.pendingEmbeddingCount(model)`, agregado al repository, para informar los pendientes): procesa en lotes de `EMBED_BATCH` con `timeoutMs: OLLAMA_BATCH_TIMEOUT_MS` y devuelve `{ done, pending, error? }`. Si Ollama no responde, corta.
-    *   `warm()`: hace `embed(['warm'], { timeoutMs: OLLAMA_BATCH_TIMEOUT_MS })` sin esperar el resultado e ignora los errores.
-        *   El timeout largo es necesario porque Ollama probablemente cancela la carga del modelo si el cliente corta antes (a validar en el paso 0).
-        *   Lo llama `src/middleware.ts` (ítem 34c).
+        *   Throws `OllamaUnavailableError` if the connection is refused, if the timeout expires or if the status is not 2xx.
+        *   If the caller's signal is aborted (`opts.signal.aborted`), it rethrows the `AbortError` as is: it does not count as "Ollama is not responding".
+        *   Normalizes each vector to L2 norm = 1.
+    *   `embedPending(repo)` (uses `repo.pendingEmbeddingCount(model)`, added to the repository, to report the pending ones): processes in batches of `EMBED_BATCH` with `timeoutMs: OLLAMA_BATCH_TIMEOUT_MS` and returns `{ done, pending, error? }`. If Ollama does not respond, it stops.
+    *   `warm()`: runs `embed(['warm'], { timeoutMs: OLLAMA_BATCH_TIMEOUT_MS })` without waiting for the result and ignores errors.
+        *   The long timeout is needed because Ollama probably cancels the model load if the client cuts off first (to be validated in step 0).
+        *   It is called by `src/middleware.ts` (item 34c).
 
-#### 27. `scripts/embed.ts` (crear)
+#### 27. `scripts/embed.ts` (create)
 
-*   **Tipo / Alcance**: CLI.
-*   **Cambios propuestos**: llama a `embedPending` e imprime cuántos quedaron hechos y cuántos pendientes. Sale con `1` si Ollama no responde.
+*   **Type / Scope**: CLI.
+*   **Proposed changes**: calls `embedPending` and prints how many were done and how many are pending. Exits with `1` if Ollama does not respond.
 
-#### 27b. `scripts/readapt.ts` (crear)
+#### 27b. `scripts/readapt.ts` (create)
 
-*   **Tipo / Alcance**: CLI.
-*   **Cambios propuestos**:
-    *   Recibe la fuente como argumento posicional.
-    *   Recorre `iterateRaw(source, ADAPTER_VERSION, afterId, READAPT_BATCH)`, que trae solo los posts con una versión menor.
-    *   Para cada post, vuelve a correr `source.adapt(raw)` y llama a `updateFromDraft`, en una transacción por tanda.
-    *   Los `AdaptError` se cuentan y se imprimen con el `externalId`, sin frenar el proceso.
-    *   Al final llama a `embedPending` e imprime cuántos posts se actualizaron, cuántos fallaron y cuántos embeddings quedaron pendientes.
-    *   No abre el navegador ni hace requests a Instagram.
-    *   Los tests de `updateFromDraft` están en el ítem 21: cambia el texto y el FTS, conserva `saved_order` y `deleted_at`, pone `embedding` en `NULL` solo si cambió el texto y no toca el FTS de un post borrado.
+*   **Type / Scope**: CLI.
+*   **Proposed changes**:
+    *   Takes the source as a positional argument.
+    *   Walks `iterateRaw(source, ADAPTER_VERSION, afterId, READAPT_BATCH)`, which brings only the posts with a lower version.
+    *   For each post, it reruns `source.adapt(raw)` and calls `updateFromDraft`, in one transaction per batch.
+    *   `AdaptError`s are counted and printed with the `externalId`, without stopping the process.
+    *   At the end it calls `embedPending` and prints how many posts were updated, how many failed and how many embeddings are pending.
+    *   It does not open the browser or make requests to Instagram.
+    *   The `updateFromDraft` tests are in item 21: it changes the text and the FTS, keeps `saved_order` and `deleted_at`, sets `embedding` to `NULL` only if the text changed, and does not touch the FTS of a deleted post.
 
-#### 28. `tests/embeddings.test.ts` (crear)
+#### 28. `tests/embeddings.test.ts` (create)
 
-*   **Tipo / Alcance**: test unitario con el cliente de Ollama simulado.
-*   **Cambios propuestos**:
-    *   Los vectores quedan normalizados.
-    *   `embedPending` procesa por lotes y marca `embedding_model`.
-    *   Si Ollama falla, devuelve los pendientes sin lanzar.
-    *   `embed` sin `signal` no lanza; con un `signal` ya abortado, relanza el `AbortError`.
-    *   `fetch` se simula con `vi.spyOn(globalThis, 'fetch')`.
-    *   `embeddingText` incluye el texto alternativo.
+*   **Type / Scope**: unit test with a mocked Ollama client.
+*   **Proposed changes**:
+    *   Vectors end up normalized.
+    *   `embedPending` processes in batches and sets `embedding_model`.
+    *   If Ollama fails, it returns the pending ones without throwing.
+    *   `embed` without a `signal` does not throw; with an already-aborted `signal`, it rethrows the `AbortError`.
+    *   `fetch` is mocked with `vi.spyOn(globalThis, 'fetch')`.
+    *   `embeddingText` includes the alternative text.
 
-### Paso 3: búsqueda
+### Step 3: search
 
-#### 29. `src/search/query.ts` (crear)
+#### 29. `src/search/query.ts` (create)
 
-*   **Tipo / Alcance**: función pura.
-*   **Cambios propuestos**: `toFtsQuery(input): string | null` y `STOPWORDS`.
-    *   **Pasos:**
-        1. Pasa la query a minúsculas y la parte por espacios.
-        2. Descarta los tokens que no tienen ninguna letra ni número (`/[\p{L}\p{N}]/u`) y los que están en `STOPWORDS`. Los stopwords se comparan en minúsculas y sin tildes.
-        3. Pone cada token restante entre comillas, duplicando las comillas internas.
-        4. Agrega `*` al último token, solo si es alfanumérico (`/^[\p{L}\p{N}]+$/u`). Con símbolos, el tokenizer `unicode61` partiría el token y el `*` buscaría un prefijo de más. Por ejemplo, `"c++"*` busca en la práctica `c*`.
-        5. Une todo con ` OR `. Si no queda ningún token, devuelve `null`.
-    *   **`STOPWORDS` iniciales** (se ajustan con `npm run eval`):
-        *   español: `a, al, con, de, del, el, en, es, la, las, lo, los, para, por, que, se, sin, su, un, una, y, o, como`;
-        *   inglés: `the, a, an, and, or, of, to, for, in, on, with, is`.
-    *   **Tabla de casos esperados** (la usa `tests/query.test.ts`):
+*   **Type / Scope**: pure function.
+*   **Proposed changes**: `toFtsQuery(input): string | null` and `STOPWORDS`.
+    *   **Steps:**
+        1. Lowercases the query and splits it on spaces.
+        2. Drops tokens that have no letter or digit (`/[\p{L}\p{N}]/u`) and those in `STOPWORDS`. Stopwords are compared lowercase and without accents.
+        3. Wraps each remaining token in quotes, doubling any inner quotes.
+        4. Adds `*` to the last token, only if it is alphanumeric (`/^[\p{L}\p{N}]+$/u`). With symbols, the `unicode61` tokenizer would split the token and the `*` would match too broad a prefix. For example, `"c++"*` in practice searches for `c*`.
+        5. Joins everything with ` OR `. If no token is left, it returns `null`.
+    *   **Initial `STOPWORDS`** (tuned with `npm run eval`):
+        *   Spanish: `a, al, con, de, del, el, en, es, la, las, lo, los, para, por, que, se, sin, su, un, una, y, o, como`;
+        *   English: `the, a, an, and, or, of, to, for, in, on, with, is`.
+    *   **Table of expected cases** (used by `tests/query.test.ts`):
 
-        | Entrada | Salida |
+        | Input | Output |
         |---|---|
         | `dashboard` | `"dashboard"*` |
         | `librería para crear un calendario` | `"librería" OR "crear" OR "calendario"*` |
         | `c++` | `"c++"` |
         | `NOT react` | `"not" OR "react"*` |
         | `say "hi"` | `"say" OR """hi"""` |
-        | `""` (vacío), `para el`, `😀` | `null` |
+        | `""` (empty), `para el`, `😀` | `null` |
 
-    *   **Verificación contra una base en memoria:**
-        *   `c++` no da error de sintaxis y encuentra un post que dice "C++";
-        *   `c++` **no** encuentra un post que dice "calendario".
+    *   **Check against an in-memory database:**
+        *   `c++` does not give a syntax error and finds a post that says "C++";
+        *   `c++` does **not** find a post that says "calendario".
 
-#### 30. `src/search/filters.ts` (creado en el paso 1, porque `searchKeyword` y `browse` ya filtran)
+#### 30. `src/search/filters.ts` (created in step 1, because `searchKeyword` and `browse` already filter)
 
-*   **Tipo / Alcance**: la definición única de los filtros.
-*   **Cambios propuestos**:
-    *   Un mapa `FILTER_FIELDS = { source: 'source', author: 'author_handle', type: 'media_type' }`.
-    *   `toSqlWhere(filters)`: devuelve un fragmento `sql` de Drizzle con los parámetros.
-    *   `toPredicate(filters)`: devuelve `(meta) => boolean` para la matriz en memoria.
-    *   Las dos funciones recorren el mismo mapa.
+*   **Type / Scope**: the single definition of the filters.
+*   **Proposed changes**:
+    *   A map `FILTER_FIELDS = { source: 'source', author: 'author_handle', type: 'media_type' }`.
+    *   `toSqlWhere(filters)`: returns a Drizzle `sql` fragment with the parameters.
+    *   `toPredicate(filters)`: returns `(meta) => boolean` for the in-memory matrix.
+    *   Both functions walk the same map.
 
-#### 30b. `src/search/vector-index.ts` (crear)
+#### 30b. `src/search/vector-index.ts` (create)
 
-*   **Tipo / Alcance**: índice en memoria.
-*   **Cambios propuestos**:
-    *   `createVectorIndex(repo, model)` arma la matriz copiando cada buffer antes de leerlo como `Float32Array`. Guarda junto a cada vector sus metadatos: `id`, `source`, `author_handle` y `media_type`.
-    *   `query(vector, filters, topN, minCosine)` filtra con `toPredicate(filters)`.
+*   **Type / Scope**: in-memory index.
+*   **Proposed changes**:
+    *   `createVectorIndex(repo, model)` builds the matrix, copying each buffer before reading it as a `Float32Array`. Alongside each vector it stores its metadata: `id`, `source`, `author_handle` and `media_type`.
+    *   `query(vector, filters, topN, minCosine)` filters with `toPredicate(filters)`.
     *   `invalidate()`.
-    *   `refreshIfStale()`: compara `repo.dataVersion()` con la última versión leída.
+    *   `refreshIfStale()`: compares `repo.dataVersion()` with the last version read.
 
-#### 31. `src/search/hybrid.ts` (crear)
+#### 31. `src/search/hybrid.ts` (create)
 
-*   **Tipo / Alcance**: orquestación de la búsqueda.
-*   **Cambios propuestos**:
-    *   `fuse(lists, k)` es una función pura.
-    *   `createSearch({ repo, embed, index })` devuelve `search({ q, mode = 'full', filters, offset = 0, signal })`:
-        *   sin `q`, llama a `browse(filters, offset, BROWSE_PAGE + 1)` y devuelve `BROWSE_PAGE` resultados más `hasMore`. En la navegación, `origin` no viene y `excerpt` son los primeros 150 caracteres;
-        *   con `q`, corre la parte por palabra clave y, en modo `full`, la semántica, sin caché de queries. Le pasa `signal` a `embed`;
-        *   combina las dos listas con `fuse`, completa los posts con `getByIds` y devuelve los primeros `RESULT_LIMIT`;
-        *   marca el origen de cada resultado y elige el extracto;
-        *   los "primeros 150 caracteres" se cortan con `Array.from(text).slice(0, 150).join('')`, para no partir un emoji;
-        *   devuelve `SearchResponse['data']`.
+*   **Type / Scope**: search orchestration.
+*   **Proposed changes**:
+    *   `fuse(lists, k)` is a pure function.
+    *   `createSearch({ repo, embed, index })` returns `search({ q, mode = 'full', filters, offset = 0, signal })`:
+        *   without `q`, it calls `browse(filters, offset, BROWSE_PAGE + 1)` and returns `BROWSE_PAGE` results plus `hasMore`. When browsing, `origin` is absent and `excerpt` is the first 150 characters;
+        *   with `q`, it runs the keyword part and, in `full` mode, the semantic part, with no query cache. It passes `signal` to `embed`;
+        *   it combines the two lists with `fuse`, fills in the posts with `getByIds` and returns the top `RESULT_LIMIT`;
+        *   it marks each result's origin and picks the excerpt;
+        *   the "first 150 characters" are cut with `Array.from(text).slice(0, 150).join('')`, so an emoji is not split;
+        *   it returns `SearchResponse['data']`.
     *   **`getSearchServices(): { search, index, repo }`**:
-        *   se arma recién en la primera llamada, con `getDb()`, `embed` y `createVectorIndex`, y se memoiza en `globalThis`;
-        *   **no hay ninguna instancia a nivel de módulo**, así que importar `hybrid.ts` desde un test no abre `data/app.db`;
-        *   la usan `api/search.ts` (`.search`) y `api/posts/[id].ts` (`.repo` y `.index`).
-    *   Los tests usan `createSearch` con un repo en memoria y un `embed` simulado.
+        *   it is built only on the first call, with `getDb()`, `embed` and `createVectorIndex`, and memoized on `globalThis`;
+        *   **there is no module-level instance**, so importing `hybrid.ts` from a test does not open `data/app.db`;
+        *   it is used by `api/search.ts` (`.search`) and `api/posts/[id].ts` (`.repo` and `.index`).
+    *   The tests use `createSearch` with an in-memory repo and a mocked `embed`.
 
-#### 32. `src/pages/api/search.ts` (crear)
+#### 32. `src/pages/api/search.ts` (create)
 
-*   **Tipo / Alcance**: endpoint de Astro.
-*   **Cambios propuestos**:
-    *   `GET` valida los parámetros:
-        *   `q`: hasta 200 caracteres;
-        *   `mode`: `fast` o `full` (por defecto `full`), solo con `SEARCH_MODE = 'two-speed'`;
-        *   `source` y `type`: valores de `SourceName` y `MediaType`;
-        *   `author`: hasta 100 caracteres;
-        *   `offset`: entero de 0 o más, múltiplo de 60.
-    *   Llama a `getSearchServices().search({ ..., signal: context.request.signal })` y responde `SearchResponse`. A validar: que `@astrojs/node` aborte esa señal cuando el cliente se desconecta. Si no lo hace, Ollama termina un embedding que nadie va a usar, lo que cuesta poco.
-    *   Responde `400` si un parámetro es inválido y `500` con un mensaje genérico si algo falla. El detalle del error va al log.
+*   **Type / Scope**: Astro endpoint.
+*   **Proposed changes**:
+    *   `GET` validates the parameters:
+        *   `q`: up to 200 characters;
+        *   `mode`: `fast` or `full` (`full` by default), only with `SEARCH_MODE = 'two-speed'`;
+        *   `source` and `type`: values of `SourceName` and `MediaType`;
+        *   `author`: up to 100 characters;
+        *   `offset`: an integer of 0 or more, a multiple of 60.
+    *   Calls `getSearchServices().search({ ..., signal: context.request.signal })` and responds with `SearchResponse`. To be validated: that `@astrojs/node` aborts that signal when the client disconnects. If it does not, Ollama finishes an embedding nobody will use, which costs little.
+    *   Responds `400` if a parameter is invalid and `500` with a generic message if something fails. The error detail goes to the log.
 
-#### 33. `src/pages/api/posts/[id].ts` (crear)
+#### 33. `src/pages/api/posts/[id].ts` (create)
 
-*   **Tipo / Alcance**: endpoint de Astro.
-*   **Cambios propuestos**:
-    *   `DELETE` valida el id con `^instagram:[A-Za-z0-9_-]{5,40}$` (si no, responde 400).
-    *   Toma `{ repo, index } = getSearchServices()` y llama a `repo.softDelete`, que devuelve `{ found, thumbnailPath }`.
-    *   Con `found: false`, responde 404.
-    *   Borra el archivo de la miniatura. Si el archivo no existe, no es un error.
-    *   Llama a `index.invalidate()` y responde 204.
+*   **Type / Scope**: Astro endpoint.
+*   **Proposed changes**:
+    *   `DELETE` validates the id with `^instagram:[A-Za-z0-9_-]{5,40}$` (otherwise it responds 400).
+    *   Takes `{ repo, index } = getSearchServices()` and calls `repo.softDelete`, which returns `{ found, thumbnailPath }`.
+    *   With `found: false`, it responds 404.
+    *   Deletes the thumbnail file. If the file does not exist, it is not an error.
+    *   Calls `index.invalidate()` and responds 204.
 
-#### 34. `src/pages/media/[...path].ts` (crear)
+#### 34. `src/pages/media/[...path].ts` (create)
 
-*   **Tipo / Alcance**: endpoint de Astro.
-*   **Cambios propuestos**: `GET` llama a `resolveMediaPath(MEDIA_DIR, params.path)` de `src/media.ts`. Responde 404 si devuelve `null` o si el archivo no existe. Si existe, sirve el archivo con su content-type y `Cache-Control: public, max-age=31536000, immutable`.
+*   **Type / Scope**: Astro endpoint.
+*   **Proposed changes**: `GET` calls `resolveMediaPath(MEDIA_DIR, params.path)` from `src/media.ts`. It responds 404 if it returns `null` or if the file does not exist. If it exists, it serves the file with its content-type and `Cache-Control: public, max-age=31536000, immutable`.
 
-#### 34b. `src/media.ts` (crear)
+#### 34b. `src/media.ts` (create)
 
-*   **Tipo / Alcance**: función pura testeable.
-*   **Cambios propuestos**:
+*   **Type / Scope**: testable pure function.
+*   **Proposed changes**:
     *   `resolveMediaPath(root, requested): string | null`:
-        *   aplica `decodeURIComponent` y devuelve `null` si lanza `URIError` (por ejemplo, con `%E0%A4%A`);
-        *   después aplica `path.resolve` y `path.relative`;
-        *   rechaza si el resultado empieza con `..` o es absoluto.
+        *   applies `decodeURIComponent` and returns `null` if it throws `URIError` (for example, with `%E0%A4%A`);
+        *   then applies `path.resolve` and `path.relative`;
+        *   rejects if the result starts with `..` or is absolute.
     *   `CONTENT_TYPES = { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' }`.
 
-#### 34c. `src/middleware.ts` (crear)
+#### 34c. `src/middleware.ts` (create)
 
-*   **Tipo / Alcance**: middleware de Astro.
-*   **Cambios propuestos**:
-    *   Se tipa sin el módulo virtual `astro:middleware`, para que Vitest lo pueda importar: `import type { MiddlewareHandler } from 'astro'; export const onRequest: MiddlewareHandler = (ctx, next) => …`.
-    *   Responde 403 si `ctx.request.headers.get('host')` no está en `ALLOWED_HOSTS` (`127.0.0.1:<PORT>` y `localhost:<PORT>`).
-    *   En la primera request, llama a `warm()` sin esperar el resultado, con una marca en `globalThis`.
+*   **Type / Scope**: Astro middleware.
+*   **Proposed changes**:
+    *   It is typed without the `astro:middleware` virtual module, so Vitest can import it: `import type { MiddlewareHandler } from 'astro'; export const onRequest: MiddlewareHandler = (ctx, next) => …`.
+    *   Responds 403 if `ctx.request.headers.get('host')` is not in `ALLOWED_HOSTS` (`127.0.0.1:<PORT>` and `localhost:<PORT>`).
+    *   On the first request, it calls `warm()` without waiting for the result, with a flag on `globalThis`.
     *   **Test** (`tests/middleware.test.ts`):
-        *   hace `vi.mock('../src/embeddings/ollama.ts')`;
-        *   llama a `onRequest({ request: new Request('http://x/', { headers: { host } }) } as any, next)` con un `next` simulado.
-        *   **Qué verifica:**
-            *   `evil.example:4321` responde 403 y no llama a `next`;
-            *   `127.0.0.1:4321` y `localhost:4321` llaman a `next`;
-            *   `warm` se llama una sola vez después de dos requests.
+        *   runs `vi.mock('../src/embeddings/ollama.ts')`;
+        *   calls `onRequest({ request: new Request('http://x/', { headers: { host } }) } as any, next)` with a mocked `next`.
+        *   **What it checks:**
+            *   `evil.example:4321` responds 403 and does not call `next`;
+            *   `127.0.0.1:4321` and `localhost:4321` call `next`;
+            *   `warm` is called only once after two requests.
 
-#### 35. `tests/{query,hybrid,excerpt,vector-index,filters,media,middleware}.test.ts` (crear)
+#### 35. `tests/{query,hybrid,excerpt,vector-index,filters,media,middleware}.test.ts` (create)
 
-*   **Tipo / Alcance**: tests unitarios.
-*   **Cambios propuestos**:
-    *   **`query`:** la tabla de casos del ítem 29, más la verificación contra una base en memoria.
+*   **Type / Scope**: unit tests.
+*   **Proposed changes**:
+    *   **`query`:** the table of cases from item 29, plus the check against an in-memory database.
     *   **`hybrid`:**
-        *   `fuse` con listas que se solapan y que no;
-        *   si Ollama falla, devuelve solo resultados por palabra clave y `semanticAvailable: false`;
-        *   el origen es `keyword`, `semantic` o los dos, según en qué lista apareció el resultado;
-        *   el extracto es el `snippet()` con centinelas si hubo match por palabra clave, o si no los primeros 150 caracteres del texto;
-        *   un caption con `<img src=x onerror=alert(1)>` y otro con `<script>` salen del repositorio como texto crudo con centinelas.
-    *   **`tests/excerpt.test.ts`** (empieza con `// @vitest-environment happy-dom`):
-        *   `renderExcerpt` con un caption que tiene `<script>` y `<img onerror>` no crea ningún elemento salvo `<mark>`, y el texto queda visible tal cual;
-        *   con centinelas desbalanceados (`\u0003` sin abrir, o `\u0002` sin cerrar), no crea marcas vacías ni anidadas.
+        *   `fuse` with lists that overlap and lists that do not;
+        *   if Ollama fails, it returns only keyword results and `semanticAvailable: false`;
+        *   the origin is `keyword`, `semantic` or both, depending on which list the result appeared in;
+        *   the excerpt is the `snippet()` with sentinels if there was a keyword match, or otherwise the first 150 characters of the text;
+        *   a caption with `<img src=x onerror=alert(1)>` and another with `<script>` come out of the repository as raw text with sentinels.
+    *   **`tests/excerpt.test.ts`** (starts with `// @vitest-environment happy-dom`):
+        *   `renderExcerpt` with a caption that has `<script>` and `<img onerror>` creates no element other than `<mark>`, and the text stays visible as is;
+        *   with unbalanced sentinels (`\u0003` without an opening one, or `\u0002` without a closing one), it creates no empty or nested marks.
     *   **`vector-index`:**
-        *   respeta el umbral de coseno y los filtros;
-        *   con un buffer desalineado (un `Buffer` con `byteOffset` impar) devuelve los mismos resultados que con uno alineado;
-        *   después de `invalidate()`, vuelve a leer la base.
-    *   **`filters` (paridad):** sobre un fixture de 20 posts con fuentes, autores y tipos mezclados, `toSqlWhere` (contra SQLite en memoria) y `toPredicate` devuelven el mismo conjunto de IDs para cada combinación de filtros.
-    *   **`media`:** `resolveMediaPath` devuelve `null` para `../app.db`, `..%2Fapp.db`, una ruta absoluta, `../media2/x.jpg` y `%E0%A4%A`. Con un directorio temporal (`fs.mkdtemp`) que contiene `a.jpg`, devuelve su ruta.
+        *   respects the cosine threshold and the filters;
+        *   with a misaligned buffer (a `Buffer` with an odd `byteOffset`) it returns the same results as with an aligned one;
+        *   after `invalidate()`, it reads the database again.
+    *   **`filters` (parity):** over a fixture of 20 posts with mixed sources, authors and types, `toSqlWhere` (against in-memory SQLite) and `toPredicate` return the same set of IDs for every filter combination.
+    *   **`media`:** `resolveMediaPath` returns `null` for `../app.db`, `..%2Fapp.db`, an absolute path, `../media2/x.jpg` and `%E0%A4%A`. With a temporary directory (`fs.mkdtemp`) that contains `a.jpg`, it returns its path.
 
-#### 36. `scripts/eval.ts` y `data/golden-queries.json` (crear; el JSON queda fuera de git)
+#### 36. `scripts/eval.ts` and `data/golden-queries.json` (create; the JSON stays out of git)
 
-*   **Tipo / Alcance**: evaluación.
-*   **Cambios propuestos**:
-    *   El JSON es `[{ q, expected: string[] }]`, con entre 15 y 20 queries que arma el autor después del primer sync real.
-    *   El script arma su propio `createSearch({ repo, index, embed: timedEmbed })`. `timedEmbed` envuelve a `embed` y suma el tiempo de cada llamada en `embedMs`; `searchMs` es el tiempo total menos `embedMs`.
-    *   Corre `search` en modo `full` e imprime, para cada query, si encontró el post esperado entre los primeros 10, la posición, `embedMs` (el embedding de la query) y `searchMs` (FTS, vectores y fusión). Al final imprime el total de aciertos en el top 10 y el percentil 95 de `embedMs`, `searchMs` y la suma de los dos.
-    *   Se usa para ajustar `MIN_COSINE` y los stopwords.
+*   **Type / Scope**: evaluation.
+*   **Proposed changes**:
+    *   The JSON is `[{ q, expected: string[] }]`, with 15 to 20 queries the author puts together after the first real sync.
+    *   The script builds its own `createSearch({ repo, index, embed: timedEmbed })`. `timedEmbed` wraps `embed` and adds up the time of each call in `embedMs`; `searchMs` is the total time minus `embedMs`.
+    *   It runs `search` in `full` mode and prints, for each query, whether it found the expected post in the top 10, the position, `embedMs` (the query embedding) and `searchMs` (FTS, vectors and fusion). At the end it prints the total number of top-10 hits and the 95th percentile of `embedMs`, `searchMs` and the sum of the two.
+    *   It is used to tune `MIN_COSINE` and the stopwords.
 
-### Paso 4: UI
+### Step 4: UI
 
-#### 37. `src/pages/index.astro` (crear)
+#### 37. `src/pages/index.astro` (create)
 
-*   **Tipo / Alcance**: página.
-*   **Cambios propuestos**:
-    *   Renderiza en el servidor, dentro de `src/layouts/Layout.astro`, el buscador, los filtros con las opciones de `facets()` y la primera página de `browse`.
-    *   Incluye el script del cliente.
-    *   Le pasa la configuración al cliente con atributos en el `<form>`: `data-search-mode={SEARCH_MODE}` y `data-browse-page={BROWSE_PAGE}`. El cliente **no importa** `src/config.ts`, que usa APIs de Node.
-    *   Si la URL trae `q`, el servidor renderiza de todos modos la primera página de `browse`, y el cliente dispara la búsqueda apenas carga.
+*   **Type / Scope**: page.
+*   **Proposed changes**:
+    *   Renders on the server, inside `src/layouts/Layout.astro`, the search box, the filters with the options from `facets()` and the first page of `browse`.
+    *   Includes the client script.
+    *   Passes the configuration to the client through attributes on the `<form>`: `data-search-mode={SEARCH_MODE}` and `data-browse-page={BROWSE_PAGE}`. The client **does not import** `src/config.ts`, which uses Node APIs.
+    *   If the URL has `q`, the server renders the first page of `browse` anyway, and the client fires the search as soon as it loads.
 
-#### 37b. `src/layouts/Layout.astro` y `src/styles/global.css` (crear)
+#### 37b. `src/layouts/Layout.astro` and `src/styles/global.css` (create)
 
-*   **Tipo / Alcance**: layout y estilos globales.
-*   **Cambios propuestos**: el `<html>` base y los tokens de diseño (colores, tipografía y espaciado, con modo oscuro). El resto del CSS va en el `<style>` de cada componente.
+*   **Type / Scope**: layout and global styles.
+*   **Proposed changes**: the base `<html>` and the design tokens (colors, typography and spacing, with dark mode). The rest of the CSS goes in each component's `<style>`.
 
-#### 38. `src/components/{SearchBar,Filters,PostCard,ResultsGrid}.astro` (crear)
+#### 38. `src/components/{SearchBar,Filters,PostCard,ResultsGrid}.astro` (create)
 
-*   **Tipo / Alcance**: componentes.
-*   **Cambios propuestos**:
-    *   `PostCard` muestra la miniatura (`/media/...` con `loading="lazy"`, o un placeholder), el autor, el extracto con `<mark>` y la etiqueta de origen. Tiene un link al post original (`target="_blank" rel="noopener"`) y un botón de borrar que pide confirmación antes.
-    *   `ResultsGrid` incluye un `<template>` de la card para que el cliente renderice los resultados. Además tiene:
-        *   un botón "Ver más", que aparece solo sin `q` y con `hasMore`, y pide `offset += data-browse-page`;
-        *   el estado vacío: "No hay resultados para «…»";
-        *   el estado de error: "No se pudo buscar. Probá de nuevo.";
-        *   el aviso "Búsqueda por significado no disponible: Ollama no responde", que se muestra cuando una respuesta `full` trae `semanticAvailable: false`.
-    *   La etiqueta de origen de la card tiene tres valores: "palabra clave", "significado" y "los dos". En la navegación, sin `q`, no se muestra.
-    *   El diseño visual se hace con las skills `impeccable` y `apple-design`, instaladas en `.claude/skills/` del proyecto.
+*   **Type / Scope**: components.
+*   **Proposed changes**:
+    *   `PostCard` shows the thumbnail (`/media/...` with `loading="lazy"`, or a placeholder), the author, the excerpt with `<mark>` and the origin label. It has a link to the original post (`target="_blank" rel="noopener"`) and a delete button that asks for confirmation first.
+    *   `ResultsGrid` includes a card `<template>` so the client can render the results. It also has:
+        *   a "Show more" button, which appears only without `q` and with `hasMore`, and requests `offset += data-browse-page`;
+        *   the empty state: "No results for “…”";
+        *   the error state: "Search failed. Try again.";
+        *   the notice "Meaning search unavailable: Ollama is not responding", shown when a `full` response has `semanticAvailable: false`.
+    *   The card's origin label has three values: "keyword", "meaning" and "both". When browsing, without `q`, it is not shown.
+    *   The visual design is done with the `impeccable` and `apple-design` skills, installed in the project's `.claude/skills/`.
 
-#### 39. `src/scripts/search-client.ts` (crear)
+#### 39. `src/scripts/search-client.ts` (create)
 
-*   **Tipo / Alcance**: script del navegador.
-*   **Cambios propuestos**:
-    *   Lee `SEARCH_MODE` y `BROWSE_PAGE` de los atributos `data-search-mode` y `data-browse-page` del `<form>`. No importa `src/config.ts`.
-    *   Debounce según `SEARCH_MODE`:
-        *   `'single'`: 250 ms (o Enter) para `full`;
-        *   `'two-speed'`: 150 ms para `fast` y 600 ms (o Enter) para `full`.
-    *   En los dos casos se cancela la request anterior con `AbortController`.
-    *   Lee los filtros y renderiza con el `<template>`. Todo el texto que viene de Instagram (caption, autor y extracto) se inserta con `textContent`; ningún texto de Instagram pasa por `innerHTML`. El extracto se arma con `renderExcerpt` (ítem 39b). Lo verifica `tests/excerpt.test.ts`.
-    *   Borra un post con `fetch(url, { method: 'DELETE' })` y lo saca de la grilla.
-    *   Guarda la query y los filtros en la URL (`history.replaceState`), así el estado sobrevive a una recarga.
+*   **Type / Scope**: browser script.
+*   **Proposed changes**:
+    *   Reads `SEARCH_MODE` and `BROWSE_PAGE` from the `<form>`'s `data-search-mode` and `data-browse-page` attributes. It does not import `src/config.ts`.
+    *   Debounce according to `SEARCH_MODE`:
+        *   `'single'`: 250 ms (or Enter) for `full`;
+        *   `'two-speed'`: 150 ms for `fast` and 600 ms (or Enter) for `full`.
+    *   In both cases the previous request is cancelled with `AbortController`.
+    *   Reads the filters and renders with the `<template>`. All text that comes from Instagram (caption, author and excerpt) is inserted with `textContent`; no Instagram text goes through `innerHTML`. The excerpt is built with `renderExcerpt` (item 39b). `tests/excerpt.test.ts` verifies it.
+    *   Deletes a post with `fetch(url, { method: 'DELETE' })` and removes it from the grid.
+    *   Stores the query and the filters in the URL (`history.replaceState`), so the state survives a reload.
 
-#### 39b. `src/scripts/excerpt.ts` (crear)
+#### 39b. `src/scripts/excerpt.ts` (create)
 
-*   **Tipo / Alcance**: función del navegador, testeable con `happy-dom`.
-*   **Cambios propuestos**: `renderExcerpt(excerpt: string): DocumentFragment`.
-    *   Recorre el texto. Abre un `<mark>` con `\u0002` solo si no hay uno abierto, y lo cierra con `\u0003` solo si hay uno abierto. Ignora los centinelas desbalanceados.
-    *   Crea nodos de texto y elementos `<mark>` con `textContent`, y nunca usa `innerHTML`.
+*   **Type / Scope**: browser function, testable with `happy-dom`.
+*   **Proposed changes**: `renderExcerpt(excerpt: string): DocumentFragment`.
+    *   Walks the text. Opens a `<mark>` on `\u0002` only if none is open, and closes it on `\u0003` only if one is open. Ignores unbalanced sentinels.
+    *   Creates text nodes and `<mark>` elements with `textContent`, and never uses `innerHTML`.
 
-#### 39c. Resultado del paso 4 (2026-11-21)
+#### 39c. Step 4 results (2026-11-21)
 
-*   **Dirección visual:** "Señalética del subte", elegida por el autor en la ronda de `impeccable`. El contrato está en `.impeccable/surfaces/src-pages-index-astro.md` y el sistema visual en `DESIGN.md`.
-*   **Dependencia agregada:** `@fontsource-variable/archivo` 5.3.0, una tipografía autoalojada para no pedir fuentes a servicios externos.
-*   **Medido:** la query sin sentido "zzqxwv" devuelve 14 resultados semánticos con coseno ≥ 0,52, en vez del estado vacío. `MIN_COSINE` es bajo para queries sin coincidencias reales; ajustarlo con `npm run eval` y más queries del autor.
-*   **Sin capturar:** el aviso de Ollama no disponible se verificó solo en el código.
+*   **Visual direction:** "Subway signage", chosen by the author in the `impeccable` round. The contract is in `.impeccable/surfaces/src-pages-index-astro.md` and the visual system in `DESIGN.md`.
+*   **Added dependency:** `@fontsource-variable/archivo` 5.3.0, a self-hosted typeface so fonts are not requested from external services.
+*   **Measured:** the nonsense query "zzqxwv" returns 14 semantic results with cosine ≥ 0.52, instead of the empty state. `MIN_COSINE` is low for queries with no real matches; tune it with `npm run eval` and more queries from the author.
+*   **Not captured:** the Ollama-unavailable notice was verified only in the code.
 
-#### 40. `README.md` (crear)
+#### 40. `README.md` (create)
 
-*   **Tipo / Alcance**: documentación.
-*   **Cambios propuestos**:
-    *   Requisitos: Node 24 y Ollama con el modelo bajado.
-    *   Instalación: `npm install` y `npx playwright install chromium`.
-    *   Primer login, sync, embed, dev y eval.
-    *   Qué hay en `data/` y qué no hay que compartir (`.session` y `export/`).
-    *   Los códigos de salida del sync.
+*   **Type / Scope**: documentation.
+*   **Proposed changes**:
+    *   Requirements: Node 24 and Ollama with the model downloaded.
+    *   Installation: `npm install` and `npx playwright install chromium`.
+    *   First login, sync, embed, dev and eval.
+    *   What is in `data/` and what must not be shared (`.session` and `export/`).
+    *   The sync exit codes.
 
 ### Verification Plan
 
-*   **Compilación/Build**: `npm run typecheck` y `npm run build`, y después `npm start` respondiendo en `http://127.0.0.1:4321`.
-*   **Tests unitarios y de integración**: `npm test` (Vitest, SQLite en memoria, fixtures y Ollama simulado).
-*   **Cobertura**: `npm run test:coverage`, con un mínimo del 80% en líneas y ramas sobre los archivos que define `vitest.config.ts` (ítem 8).
-*   **Lo que tiene que pasar al cerrar cada paso:**
-    *   **paso 1:** `npm run typecheck` y `npm test`;
-    *   **paso 2:** lo anterior, más los CUJ 1, 3 y 4 a mano;
-    *   **paso 3:** lo anterior, más `npm run eval` con los objetivos de calidad y latencia;
-    *   **paso 4:** `npm run build`, `npm start` y los CUJ 2, 5 y 6 a mano.
-*   **Calidad de búsqueda**: `npm run eval` sobre las queries de prueba. El objetivo es que el post esperado aparezca entre los primeros 10 en al menos el 80% de las queries, con un percentil 95 de `embedMs + searchMs` de menos de 1 s y de `searchMs` de menos de 300 ms. Se mide antes de empezar la UI.
-*   **Recorridos de uso a mano**:
-    *   CUJ 1 a 6 sobre la cuenta real.
-    *   La interrupción (CUJ 4) se prueba con Ctrl+C a mitad de un sync y comparando el conteo con `SELECT count(*) FROM posts`.
-*   **Análisis estático**: `astro check` y `tsc --noEmit` en modo estricto. No se agrega ESLint en el MVP.
+*   **Compilation/Build**: `npm run typecheck` and `npm run build`, and then `npm start` responding on `http://127.0.0.1:4321`.
+*   **Unit and integration tests**: `npm test` (Vitest, in-memory SQLite, fixtures and mocked Ollama).
+*   **Coverage**: `npm run test:coverage`, with a minimum of 80% on lines and branches over the files defined in `vitest.config.ts` (item 8).
+*   **What has to pass when closing each step:**
+    *   **step 1:** `npm run typecheck` and `npm test`;
+    *   **step 2:** the above, plus CUJs 1, 3 and 4 by hand;
+    *   **step 3:** the above, plus `npm run eval` with the quality and latency targets;
+    *   **step 4:** `npm run build`, `npm start` and CUJs 2, 5 and 6 by hand.
+*   **Search quality**: `npm run eval` over the test queries. The target is that the expected post appears in the top 10 for at least 80% of the queries, with a 95th percentile of `embedMs + searchMs` under 1 s and of `searchMs` under 300 ms. Measured before starting the UI.
+*   **Manual user journeys**:
+    *   CUJs 1 to 6 on the real account.
+    *   The interruption (CUJ 4) is tested with Ctrl+C halfway through a sync and by comparing the count with `SELECT count(*) FROM posts`.
+*   **Static analysis**: `astro check` and `tsc --noEmit` in strict mode. ESLint is not added in the MVP.
 
 --------------------------------------------------------------------------------
 

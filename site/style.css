@@ -133,7 +133,7 @@ h1 { font-size: clamp(2.25rem, 4.6vw, 3.5rem); font-weight: 800; letter-spacing:
 .section { padding-top: 5rem; padding-bottom: 5rem; }
 h2 { font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 800; }
 
-/* "Cómo funciona" drawn as a subte line with three stops. */
+/* "How it works" drawn as a subway line with three stops. */
 .line { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
 .line::before { content: ''; position: absolute; top: 1.125rem; left: 1.125rem; right: 1.125rem; height: 0.375rem; border-radius: 999px; background: var(--origin-keyword); }
 .line li { position: relative; }

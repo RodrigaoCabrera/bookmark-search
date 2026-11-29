@@ -6,7 +6,7 @@ type Props = { post?: SearchResultDto };
 const { post } = Astro.props;
 
 const TYPE_LETTER = { video: 'V', carousel: 'C', image: 'I', text: 'T' } as const;
-const TYPE_LABEL = { video: 'video', carousel: 'carrusel', image: 'imagen', text: 'texto' } as const;
+const TYPE_LABEL = { video: 'video', carousel: 'carousel', image: 'image', text: 'text' } as const;
 // Browse excerpts never carry FTS sentinels; strip defensively for SSR text.
 const plain = (s: string) => s.replace(/[\u0002\u0003]/g, '');
 ---
@@ -16,7 +16,7 @@ const plain = (s: string) => s.replace(/[\u0002\u0003]/g, '');
       {post?.thumbnailPath
         ? <img src={`/media/${post.thumbnailPath}`} alt="" loading="lazy" decoding="async" />
         : !post && <img alt="" loading="lazy" decoding="async" hidden />}
-      <span class="no-thumb" hidden={!post || !!post.thumbnailPath}>Sin miniatura</span>
+      <span class="no-thumb" hidden={!post || !!post.thumbnailPath}>No thumbnail</span>
     </div>
     <div class="sign">
       <span class="roundel" data-type={post?.mediaType} aria-hidden="true">{post ? TYPE_LETTER[post.mediaType] : ''}</span>
@@ -25,13 +25,13 @@ const plain = (s: string) => s.replace(/[\u0002\u0003]/g, '');
       <span class="origin" hidden></span>
     </div>
     <p class="excerpt">{post ? plain(post.excerpt) : ''}</p>
-    <span class="visually-hidden">(abre Instagram en otra pestaña)</span>
+    <span class="visually-hidden">(opens in a new tab)</span>
   </a>
   <div class="actions">
-    <button type="button" class="remove" data-action="remove">Quitar</button>
-    <div class="confirm" role="group" aria-label="Confirmar" hidden>
-      <button type="button" class="yes" data-action="confirm">Quitar de la app</button>
-      <button type="button" class="no" data-action="cancel">Cancelar</button>
+    <button type="button" class="remove" data-action="remove">Remove</button>
+    <div class="confirm" role="group" aria-label="Confirm" hidden>
+      <button type="button" class="yes" data-action="confirm">Remove from app</button>
+      <button type="button" class="no" data-action="cancel">Cancel</button>
     </div>
   </div>
 </article>

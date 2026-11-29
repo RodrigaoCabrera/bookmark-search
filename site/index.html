@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <title>Guardados: buscá lo que guardaste en Instagram y LinkedIn</title>
-  <meta name="description" content="Buscador open source de tus guardados de Instagram y LinkedIn. Busca por palabra y por significado, y corre en tu computadora: tu sesión nunca sale de tu máquina." />
-  <meta property="og:title" content="Guardados: buscá lo que guardaste en Instagram y LinkedIn" />
-  <meta property="og:description" content="Busca por palabra y por significado, y corre en tu computadora. Open source, licencia MIT." />
+  <title>bookmark-search: find what you saved on Instagram and LinkedIn</title>
+  <meta name="description" content="Open source search for your saved posts on Instagram and LinkedIn. It searches by keyword and by meaning, and runs on your computer: your session never leaves your machine." />
+  <meta property="og:title" content="bookmark-search: find what you saved on Instagram and LinkedIn" />
+  <meta property="og:description" content="Searches by keyword and by meaning, and runs on your computer. Open source, MIT license." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23141a2e'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%2312a7b8'/%3E%3C/svg%3E" />
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
@@ -15,52 +15,52 @@
 </head>
 <body>
   <header class="band">
-    <nav class="top wrap" aria-label="Principal">
-      <a class="brand" href="#"><span class="dot" aria-hidden="true"></span>Guardados</a>
+    <nav class="top wrap" aria-label="Main">
+      <a class="brand" href="#"><span class="dot" aria-hidden="true"></span>bookmark-search</a>
       <a class="nav-link" href="https://github.com/RodrigaoCabrera/bookmark-search">GitHub</a>
     </nav>
 
     <div class="hero wrap">
       <div class="hero-copy">
-        <p class="kicker"><span class="roundel" data-line="keyword" aria-hidden="true"></span>Open source · corre en tu computadora</p>
-        <h1>Encontrá lo que guardaste en Instagram y LinkedIn.</h1>
-        <p class="lede">Guardás posts para después y después no los encontrás. Guardados los trae a tu computadora y te deja buscarlos por palabra y por significado: escribís «herramientas para investigar en internet» y aparece el post de OSINT aunque no diga esas palabras.</p>
+        <p class="kicker"><span class="roundel" data-line="keyword" aria-hidden="true"></span>Open source · runs on your computer</p>
+        <h1>Find what you saved on Instagram and LinkedIn.</h1>
+        <p class="lede">You save posts for later, and later you can't find them. bookmark-search brings them to your computer and lets you search them by keyword and by meaning: type “tools for researching people online” and the OSINT post shows up even if it never uses those words.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/RodrigaoCabrera/bookmark-search">Ver el código en GitHub</a>
-          <a class="button ghost" href="#instalar">Cómo instalarlo</a>
+          <a class="button primary" href="https://github.com/RodrigaoCabrera/bookmark-search">View the code on GitHub</a>
+          <a class="button ghost" href="#install">How to install it</a>
         </div>
       </div>
 
       <!-- Illustration of the app with made-up posts: no real account data. -->
-      <figure class="mock" aria-label="Vista de ejemplo del buscador con posts inventados">
+      <figure class="mock" aria-label="Sample view of the search with made-up posts">
         <div class="mock-band">
           <div class="mock-top">
-            <span class="mock-brand"><span class="dot small" aria-hidden="true"></span>Guardados</span>
-            <span class="mock-sync"><span aria-hidden="true">↻</span> Sincronizar Instagram</span>
+            <span class="mock-brand"><span class="dot small" aria-hidden="true"></span>bookmark-search</span>
+            <span class="mock-sync"><span aria-hidden="true">↻</span> Sync Instagram</span>
           </div>
-          <div class="mock-search">herramientas OSINT<span class="caret" aria-hidden="true"></span><span class="mock-count">3 resultados</span></div>
+          <div class="mock-search">OSINT tools<span class="caret" aria-hidden="true"></span><span class="mock-count">3 results</span></div>
           <div class="mock-chips">
-            <span class="chip on">Todos</span>
+            <span class="chip on">All</span>
             <span class="chip"><span class="roundel" data-line="video">V</span>Video</span>
-            <span class="chip"><span class="roundel" data-line="carousel">C</span>Carrusel</span>
-            <span class="chip"><span class="roundel" data-line="text">T</span>Texto</span>
+            <span class="chip"><span class="roundel" data-line="carousel">C</span>Carousel</span>
+            <span class="chip"><span class="roundel" data-line="text">T</span>Text</span>
           </div>
         </div>
         <div class="mock-grid">
           <article class="mock-card">
             <div class="thumb t1"></div>
-            <p class="sign"><span class="roundel" data-line="carousel">C</span>autor_ejemplo<span class="origin both" title="Coincide por palabra y por significado"></span></p>
-            <p class="excerpt">10 <mark>herramientas OSINT</mark> para verificar perfiles y fotos…</p>
+            <p class="sign"><span class="roundel" data-line="carousel">C</span>sample_author<span class="origin both" title="Keyword and meaning match"></span></p>
+            <p class="excerpt">10 <mark>OSINT tools</mark> to verify profiles and photos…</p>
           </article>
           <article class="mock-card">
             <div class="thumb t2"></div>
-            <p class="sign"><span class="roundel" data-line="video">V</span>otra.cuenta<span class="origin semantic" title="Coincide por significado"></span></p>
-            <p class="excerpt">Cómo rastrear de dónde salió una imagen en tres pasos…</p>
+            <p class="sign"><span class="roundel" data-line="video">V</span>another.account<span class="origin semantic" title="Meaning match"></span></p>
+            <p class="excerpt">How to trace where an image came from in three steps…</p>
           </article>
           <article class="mock-card">
             <div class="thumb t3"></div>
-            <p class="sign"><span class="roundel" data-line="text">T</span>Autor de ejemplo<span class="origin keyword" title="Coincide por palabra"></span></p>
-            <p class="excerpt">Mi stack de <mark>OSINT</mark> para investigar dominios…</p>
+            <p class="sign"><span class="roundel" data-line="text">T</span>Sample Author<span class="origin keyword" title="Keyword match"></span></p>
+            <p class="excerpt">My <mark>OSINT</mark> stack for researching domains…</p>
           </article>
         </div>
       </figure>
@@ -68,67 +68,67 @@
   </header>
 
   <main>
-    <section class="section wrap" aria-labelledby="como">
-      <h2 id="como">Cómo funciona</h2>
+    <section class="section wrap" aria-labelledby="how">
+      <h2 id="how">How it works</h2>
       <ol class="line">
         <li>
           <span class="stop" aria-hidden="true">1</span>
-          <h3>Te logueás vos, en tu PC</h3>
-          <p>Se abre una ventana de Chromium y entrás a Instagram o LinkedIn como siempre. La app nunca ve ni guarda tu contraseña: solo queda la sesión del navegador, en tu disco.</p>
+          <h3>You log in yourself, on your PC</h3>
+          <p>A Chromium window opens and you log in to Instagram or LinkedIn as usual. The app never sees or stores your password: only the browser session stays, on your disk.</p>
         </li>
         <li>
           <span class="stop" aria-hidden="true">2</span>
-          <h3>Sincronizás</h3>
-          <p>Con un botón en la web o con un comando. La primera vez trae todo el historial; después, solo lo nuevo, en segundos.</p>
+          <h3>You sync</h3>
+          <p>With a button on the web page or with a command. The first run fetches your whole history; after that, only what is new, in seconds.</p>
         </li>
         <li>
           <span class="stop" aria-hidden="true">3</span>
-          <h3>Buscás por palabra y por significado</h3>
-          <p>Combina búsqueda de texto (SQLite FTS5) con embeddings locales (Ollama, modelo <code>bge-m3</code>). Cada resultado te dice si coincidió por palabra, por significado o por los dos.</p>
+          <h3>You search by keyword and by meaning</h3>
+          <p>It combines text search (SQLite FTS5) with local embeddings (Ollama, <code>bge-m3</code> model). Each result tells you whether it matched by keyword, by meaning, or both.</p>
         </li>
       </ol>
     </section>
 
-    <section class="section privacy" aria-labelledby="privacidad">
+    <section class="section privacy" aria-labelledby="privacy">
       <div class="wrap split">
         <div>
-          <h2 id="privacidad">Tus datos no salen de tu máquina</h2>
-          <p class="lede-sm">No hay servidor ni cuenta en ningún lado. Cada persona instala la app y se conecta con su propia cuenta.</p>
+          <h2 id="privacy">Your data never leaves your machine</h2>
+          <p class="lede-sm">There is no server and no account anywhere. Each person installs the app and connects with their own account.</p>
         </div>
         <ul class="facts">
-          <li><strong>Sesión local.</strong> Tus cookies quedan en <code>data/.session/</code>, en tu disco. Nunca se suben a git ni a ningún servicio.</li>
-          <li><strong>Base local.</strong> Posts, miniaturas y embeddings viven en SQLite y en una carpeta de tu computadora.</li>
-          <li><strong>Embeddings locales.</strong> Ollama corre en tu PC: el texto de tus guardados no va a ninguna API externa.</li>
-          <li><strong>Solo para vos.</strong> El servidor escucha en <code>127.0.0.1</code> y rechaza pedidos de otros sitios.</li>
+          <li><strong>Local session.</strong> Your cookies stay in <code>data/.session/</code>, on your disk. They are never uploaded to git or to any service.</li>
+          <li><strong>Local database.</strong> Posts, thumbnails and embeddings live in SQLite and in a folder on your computer.</li>
+          <li><strong>Local embeddings.</strong> Ollama runs on your PC: the text of your saved posts never goes to an external API.</li>
+          <li><strong>Just for you.</strong> The server listens on <code>127.0.0.1</code> and rejects requests from other sites.</li>
         </ul>
       </div>
     </section>
 
-    <section class="section wrap" aria-labelledby="instalar">
-      <h2 id="instalar">Instalación</h2>
-      <p>Necesitás <strong>Node 24</strong> o más nuevo y <a href="https://ollama.com">Ollama</a> corriendo.</p>
-      <pre><code><span class="c"># Clonar e instalar</span>
+    <section class="section wrap" aria-labelledby="install">
+      <h2 id="install">Installation</h2>
+      <p>You need <strong>Node 24</strong> or newer and <a href="https://ollama.com">Ollama</a> running.</p>
+      <pre><code><span class="c"># Clone and install</span>
 git clone https://github.com/RodrigaoCabrera/bookmark-search.git
 cd bookmark-search
 npm install
 npx playwright install chromium
 ollama pull bge-m3
 
-<span class="c"># Primer login y primer sync</span>
+<span class="c"># First login and first sync</span>
 npm run sync -- instagram --login
 npm run sync -- instagram
 
-<span class="c"># Abrir el buscador en http://127.0.0.1:4321</span>
+<span class="c"># Open the search at http://127.0.0.1:4321</span>
 npm run build
 npm start</code></pre>
-      <p class="note">Para Instagram, antes del primer sync creá un archivo <code>.env</code> con <code>INSTAGRAM_USERNAME=tu.usuario</code>. LinkedIn no lo necesita. Los detalles están en el <a href="https://github.com/RodrigaoCabrera/bookmark-search#readme">README</a>.</p>
+      <p class="note">For Instagram, before the first sync create a <code>.env</code> file with <code>INSTAGRAM_USERNAME=your.username</code>. LinkedIn does not need it. The details are in the <a href="https://github.com/RodrigaoCabrera/bookmark-search#readme">README</a>.</p>
     </section>
   </main>
 
   <footer class="band footer">
     <div class="wrap foot">
-      <p>Código abierto con licencia <a href="https://github.com/RodrigaoCabrera/bookmark-search/blob/main/LICENSE">MIT</a>.</p>
-      <p>Proyecto independiente: no está afiliado a Instagram, Meta ni LinkedIn.</p>
+      <p>Open source under the <a href="https://github.com/RodrigaoCabrera/bookmark-search/blob/main/LICENSE">MIT</a> license.</p>
+      <p>Independent project: not affiliated with Instagram, Meta or LinkedIn.</p>
     </div>
   </footer>
 </body>

@@ -10,18 +10,18 @@ export const GLYPH_PATHS: Record<Glyph, string> = {
 
 export const ORIGIN_COPY: Record<Origin, { label: string; tip: string; glyphs: Glyph[] }> = {
   keyword: {
-    label: 'palabra',
-    tip: 'Coincide por palabra: el post contiene lo que escribiste.',
+    label: 'keyword',
+    tip: 'Keyword match: the post contains what you typed.',
     glyphs: ['keyword'],
   },
   semantic: {
-    label: 'significado',
-    tip: 'Coincide por significado: habla de lo mismo, aunque use otras palabras.',
+    label: 'meaning',
+    tip: 'Meaning match: it is about the same thing, even in other words.',
     glyphs: ['semantic'],
   },
   both: {
-    label: 'los dos',
-    tip: 'Coincide por palabra y por significado: el resultado más confiable.',
+    label: 'both',
+    tip: 'Keyword and meaning match: the most reliable result.',
     glyphs: ['keyword', 'semantic'],
   },
 };
@@ -41,7 +41,7 @@ function glyphEl(doc: Document, glyph: Glyph): HTMLElement {
   return wrap;
 }
 
-/** Fills a marker element for a card: glyph(s), the "los dos" bar, and a hover tooltip. */
+/** Fills a marker element for a card: glyph(s), the "both" bar, and a hover tooltip. */
 export function fillOriginMarker(el: HTMLElement, origin: Origin | undefined, doc: Document = document): void {
   el.replaceChildren();
   el.hidden = !origin;

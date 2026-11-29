@@ -5,10 +5,10 @@ import { sources } from '../sources/registry.ts';
 
 const SOURCE_LABELS = { instagram: 'Instagram', linkedin: 'LinkedIn' } as const;
 const { repo } = getSearchServices();
-const when = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const buttons = (Object.keys(sources) as SourceName[]).map((name) => {
   const last = repo.getSyncState(name)?.lastRunAt;
-  return { name, label: SOURCE_LABELS[name], title: last ? `Última sincronización: ${when.format(last)}` : 'Nunca sincronizado' };
+  return { name, label: SOURCE_LABELS[name], title: last ? `Last synced: ${when.format(last)}` : 'Never synced' };
 });
 ---
 <div class="sync" id="sync">
@@ -16,7 +16,7 @@ const buttons = (Object.keys(sources) as SourceName[]).map((name) => {
   {buttons.map((b) => (
     <button type="button" class="sync-btn" data-source={b.name} data-label={b.label} title={b.title}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" /></svg>
-      Sincronizar {b.label}
+      Sync {b.label}
     </button>
   ))}
 </div>

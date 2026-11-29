@@ -3,13 +3,13 @@ type Props = { q: string; countLabel: string };
 const { q, countLabel } = Astro.props;
 ---
 <div class="searchbar">
-  <label class="visually-hidden" for="q">Buscar en tus guardados</label>
+  <label class="visually-hidden" for="q">Search your saved posts</label>
   <input
     id="q"
     name="q"
     type="search"
     value={q}
-    placeholder="¿Qué guardaste? Probá «componentes de React» o «herramientas OSINT»"
+    placeholder="What did you save? Try “React components” or “OSINT tools”"
     autocomplete="off"
     spellcheck="false"
     maxlength="200"

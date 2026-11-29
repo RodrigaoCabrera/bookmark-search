@@ -8,17 +8,17 @@ const { results, hasMore } = Astro.props;
 ---
 <section class="results" aria-labelledby="results-title">
   <div class="meta">
-    <h2 id="results-title" class="title" hidden={results.length === 0}>Guardados más recientes</h2>
+    <h2 id="results-title" class="title" hidden={results.length === 0}>Most recent</h2>
     <p class="legend" id="legend" hidden>
-      <span class="item"><OriginIcon origin="keyword" /> palabra</span>
-      <span class="item"><OriginIcon origin="semantic" /> significado</span>
-      <span class="item"><OriginIcon origin="both" /> los dos</span>
+      <span class="item"><OriginIcon origin="keyword" /> keyword</span>
+      <span class="item"><OriginIcon origin="semantic" /> meaning</span>
+      <span class="item"><OriginIcon origin="both" /> both</span>
     </p>
   </div>
 
   <p class="notice" id="semantic-off" role="status" hidden>
     <OriginIcon origin="semantic" />
-    Búsqueda por significado no disponible: Ollama no responde, así que estos resultados son solo por palabra. Si Ollama está cerrado, abrí la app; si recién arrancó, la próxima búsqueda ya lo usa.
+    Meaning search is unavailable: Ollama is not responding, so these results match by keyword only. If Ollama is closed, open it; if it just started, the next search will use it.
   </p>
 
   <div class="grid" id="grid">
@@ -26,16 +26,16 @@ const { results, hasMore } = Astro.props;
   </div>
 
   <div class="state" id="empty" hidden={results.length > 0}>
-    <p class="state-title" id="empty-title">No hay guardados con estos filtros</p>
-    <p class="state-hint">Probá con otras palabras o describí de qué trataba el post. Si filtraste por tipo o autor, sacá el filtro.</p>
+    <p class="state-title" id="empty-title">No saved posts match these filters</p>
+    <p class="state-hint">Try other words or describe what the post was about. If you filtered by type or author, clear the filter.</p>
   </div>
   <div class="state" id="error" role="alert" hidden>
-    <p class="state-title">No se pudo buscar. Probá de nuevo.</p>
-    <p class="state-hint">Si sigue fallando, revisá que el servidor esté corriendo.</p>
+    <p class="state-title">Search failed. Try again.</p>
+    <p class="state-hint">If it keeps failing, check that the server is running.</p>
   </div>
 
   <div class="more">
-    <button type="button" id="more" hidden={!hasMore}>Ver más</button>
+    <button type="button" id="more" hidden={!hasMore}>Show more</button>
   </div>
 
   <template id="card-template"><PostCard /></template>

@@ -1,13 +1,13 @@
 # bookmark-search
 
-Buscador local de tus guardados de Instagram y LinkedIn. Busca por palabra y por significado a la vez, y todo corre en tu máquina: SQLite para los datos y Ollama para los embeddings. Nada sale de la computadora.
+A local search engine for your saved posts on Instagram and LinkedIn. It searches by keyword and by meaning at the same time, and everything runs on your machine: SQLite for the data and Ollama for the embeddings. Nothing leaves your computer.
 
-## Requisitos
+## Requirements
 
-- Node 24 o más nuevo.
-- [Ollama](https://ollama.com) corriendo, con el modelo `bge-m3` descargado.
+- Node 24 or newer.
+- [Ollama](https://ollama.com) running, with the `bge-m3` model pulled.
 
-## Instalación
+## Installation
 
 ```powershell
 git clone https://github.com/RodrigaoCabrera/bookmark-search.git
@@ -17,106 +17,94 @@ npx playwright install chromium
 ollama pull bge-m3
 ```
 
-Creá un archivo `.env` en la raíz con tu usuario de Instagram. La URL de guardados de Instagram lo necesita; LinkedIn no. El archivo no entra a git.
+Create a `.env` file in the project root with your Instagram username. The Instagram saved-posts URL needs it; LinkedIn does not. The file is ignored by git.
 
 ```powershell
-Set-Content -Path .env -Value "INSTAGRAM_USERNAME=tu.usuario" -Encoding ascii
+Set-Content -Path .env -Value "INSTAGRAM_USERNAME=your.username" -Encoding ascii
 ```
 
-Usá `-Encoding ascii`: en Windows PowerShell 5.1, `-Encoding utf8` agrega un BOM y Node no lee la variable.
+Use `-Encoding ascii`: in Windows PowerShell 5.1, `-Encoding utf8` adds a BOM and Node does not read the variable.
 
-## Uso
+## Usage
 
-Hay dos fuentes: `instagram` y `linkedin`. Los comandos de abajo usan `instagram`; con LinkedIn son iguales cambiando el nombre.
+There are two sources: `instagram` and `linkedin`. The commands below use `instagram`; for LinkedIn they are the same with the name changed.
 
-**1. Primer login.** Abre una ventana de Chromium. Iniciás sesión a mano y la ventana se cierra sola cuando aparece la página de guardados. La sesión queda en `data/.session/`. La app nunca pide ni guarda tu contraseña.
+**1. First login.** A Chromium window opens. You log in by hand, and the window closes by itself once the saved-posts page shows up. The session is stored in `data/.session/`. The app never asks for or stores your password.
 
 ```powershell
 npm run sync -- instagram --login
 ```
 
-**2. Sync.** Trae los guardados nuevos y calcula sus embeddings. La primera vez recorre todo el historial: unos minutos de scroll y unos 15 minutos de embeddings para unos 2.700 posts. Después solo trae lo nuevo y tarda segundos.
+**2. Sync.** Fetches new saved posts and computes their embeddings. The first run walks the whole history: a few minutes of scrolling and about 15 minutes of embeddings for around 2,700 posts. After that it only fetches what is new and takes seconds.
 
 ```powershell
 npm run sync -- instagram
 ```
 
-En LinkedIn la primera vez son unos 1.100 posts en 118 páginas: unos 8 minutos. Si LinkedIn responde con un error propio a mitad de camino, el sync reintenta esa página hasta 3 veces (a los 10, 30 y 60 segundos).
+On LinkedIn the first run is about 1,100 posts across 118 pages: around 8 minutes. If LinkedIn answers with its own error midway, the sync retries that page up to 3 times (after 10, 30 and 60 seconds).
 
-Opciones:
+Options:
 
-- `--limit N`: importa como máximo N posts nuevos.
-- `--full`: recorre el feed entero aunque el historial ya esté completo. Sirve para recuperar posts que faltan o miniaturas viejas.
+- `--limit N`: imports at most N new posts.
+- `--full`: walks the whole feed even if the history is already complete. Useful to recover missing posts or old thumbnails.
 
-**3. Embeddings pendientes.** Si Ollama estaba apagado durante el sync, completá los que faltan:
+**3. Pending embeddings.** If Ollama was off during the sync, fill in the missing ones:
 
 ```powershell
 npm run embed
 ```
 
-**4. Buscar.**
+**4. Search.**
 
 ```powershell
 npm run build; npm start
 ```
 
-Abrí `http://127.0.0.1:4321`. Para desarrollo, `npm run dev`.
+Open `http://127.0.0.1:4321`. For development, `npm run dev`.
 
-**5. Evaluar la búsqueda.** Lee `data/golden-queries.json`, con el formato `[{ "q": "...", "expected": ["shortcode"] }]`, y muestra si cada post esperado aparece entre los primeros 10.
+You can also sync from the web page with the "Sync Instagram" and "Sync LinkedIn" buttons at the top right. If the session expired, the page offers "Log in" and opens the same Chromium window.
+
+**5. Evaluate the search.** Reads `data/golden-queries.json`, in the format `[{ "q": "...", "expected": ["shortcode"] }]`, and shows whether each expected post shows up in the top 10.
 
 ```powershell
 npm run eval
 ```
 
-**Otros comandos:**
+**Other commands:**
 
-- `npm run readapt -- instagram`: vuelve a procesar los posts guardados cuando cambia el adapter, sin abrir el navegador.
-- `npm test` y `npm run typecheck`.
+- `npm run readapt -- instagram`: reprocesses the stored posts when the adapter changes, without opening the browser.
+- `npm test` and `npm run typecheck`.
 
-## Códigos de salida del sync
+## Sync exit codes
 
-| Código | Significado |
+| Code | Meaning |
 |---|---|
-| 0 | Terminó bien. |
-| 1 | Error: sin respuesta del feed, respuesta inesperada o argumentos inválidos. El watermark no avanza y la próxima corrida retoma. |
-| 2 | La sesión venció o la red social pide una verificación. Corré `npm run sync -- <fuente> --login`. |
-| 3 | Ya hay otro sync corriendo. |
-| 130 | Interrumpido con Ctrl+C. |
+| 0 | Finished successfully. |
+| 1 | Error: no response from the feed, an unexpected response, or invalid arguments. The watermark does not advance and the next run picks up from there. |
+| 2 | The session expired or the site asks for a verification. Run `npm run sync -- <source> --login`. |
+| 3 | Another sync is already running. |
+| 130 | Interrupted with Ctrl+C. |
 
-También podés sincronizar desde la web con los botones «Sincronizar Instagram» y «Sincronizar LinkedIn», arriba a la derecha. Si la sesión venció, la web ofrece «Iniciar sesión» y abre la misma ventana de Chromium.
+## Privacy
 
-## Privacidad
+Each person runs the app on their own computer and logs in with their own account. The session, the database and the thumbnails stay in `data/`, which never goes into git. The server listens only on `127.0.0.1` and rejects requests from other hosts and other sites. Do not expose it to the network: it has no login of its own.
 
-Cada persona corre la app en su propia computadora y se loguea con su propia cuenta. La sesión, la base y las miniaturas quedan en `data/`, que nunca entra a git. El servidor escucha solo en `127.0.0.1` y rechaza pedidos de otros hosts y de otros sitios. No lo expongas a la red: no tiene login propio.
+The fixtures in `tests/fixtures/` are real responses, anonymized: names, usernames, ids, texts and signed URLs replaced with sample values. If you add new fixtures, anonymize them before committing.
 
-Los fixtures de `tests/fixtures/` son respuestas reales anonimizadas: nombres, usuarios, ids, textos y URLs firmadas reemplazados por valores de ejemplo. Si agregás fixtures nuevos, anonimizalos antes de commitear.
+## What is in `data/` (do not share)
 
-## Qué hay en `data/` (no compartir)
+All of `data/` is outside git.
 
-Todo `data/` está fuera de git.
+- `app.db`: the database with your posts and their embeddings.
+- `media/`: the thumbnails.
+- `.session/`: the Chromium profile with your Instagram and LinkedIn sessions. **It holds live cookies: do not share it or upload it anywhere.**
+- `export/`: Instagram's official data export, if you downloaded it. It is personal data.
+- `golden-queries.json`: your evaluation queries.
 
-- `app.db`: la base con tus posts y sus embeddings.
-- `media/`: las miniaturas.
-- `.session/`: el perfil de Chromium con tu sesión de Instagram. **Tiene cookies activas: no lo compartas ni lo subas a ningún lado.**
-- `export/`: la exportación oficial de Instagram, si la bajaste. Son datos personales.
-- `golden-queries.json`: tus búsquedas de evaluación.
+## Design
 
-## Diseño
+The full technical design is in [`docs/designs/bookmark-search.md`](docs/designs/bookmark-search.md).
 
-El diseño técnico completo está en [`docs/designs/bookmark-search.md`](docs/designs/bookmark-search.md).
-
-## Página del proyecto
-
-`site/` es una página estática (HTML y CSS, sin JavaScript) para Cloudflare Pages. No incluye la app: la app corre en la computadora de cada persona.
-
-Para publicarla, en el panel de Cloudflare: Workers & Pages → Create → Pages → conectá este repo de GitHub, con framework preset **None**, build command vacío y build output directory **`site`**. `site/_headers` agrega la Content-Security-Policy y otros headers de seguridad.
-
-Para verla localmente:
-
-```powershell
-python -m http.server 4400 --bind 127.0.0.1 --directory site
-```
-
-## Licencia
+## License
 
 [MIT](LICENSE).

@@ -27,14 +27,14 @@ const { results, hasMore } = await search({ q: '', filters });
 const total = facets.authors.reduce((n, a) => n + a.count, 0);
 const filtered = Object.keys(filters).length > 0;
 const countLabel = filtered
-  ? `${results.length}${hasMore ? '+' : ''} con estos filtros`
-  : `${total.toLocaleString('es-AR')} guardados`;
+  ? `${results.length}${hasMore ? '+' : ''} with these filters`
+  : `${total.toLocaleString('en-US')} saved`;
 ---
-<Layout title="Guardados">
+<Layout title="bookmark-search">
   <form id="search" role="search" data-search-mode={SEARCH_MODE} data-browse-page={BROWSE_PAGE} data-total={total}>
     <header class="band">
       <div class="top">
-        <p class="brand"><span class="dot" aria-hidden="true"></span>Guardados</p>
+        <p class="brand"><span class="dot" aria-hidden="true"></span>bookmark-search</p>
         <SyncControls />
       </div>
       <SearchBar q={q} countLabel={countLabel} />

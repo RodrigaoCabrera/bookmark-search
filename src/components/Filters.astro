@@ -5,16 +5,16 @@ import type { Filters } from '../domain/post.ts';
 type Props = { facets: Facets; filters: Filters };
 const { facets, filters } = Astro.props;
 
-const TYPE_LABELS = { video: 'Video', carousel: 'Carrusel', image: 'Imagen', text: 'Texto' } as const;
+const TYPE_LABELS = { video: 'Video', carousel: 'Carousel', image: 'Image', text: 'Text' } as const;
 const TYPE_LETTER = { video: 'V', carousel: 'C', image: 'I', text: 'T' } as const;
 const SOURCE_LABELS = { instagram: 'Instagram', linkedin: 'LinkedIn' } as const;
 ---
 <div class="filters">
   <fieldset class="types">
-    <legend class="visually-hidden">Tipo</legend>
+    <legend class="visually-hidden">Type</legend>
     <label class="chip">
       <input type="radio" name="type" value="" checked={!filters.type} />
-      <span class="roundel all" aria-hidden="true"></span>Todos
+      <span class="roundel all" aria-hidden="true"></span>All
     </label>
     {facets.types.map((t) => (
       <label class="chip">
@@ -25,8 +25,8 @@ const SOURCE_LABELS = { instagram: 'Instagram', linkedin: 'LinkedIn' } as const;
   </fieldset>
 
   <label class="field author">
-    <span>Autor</span>
-    <input name="author" list="authors" value={filters.author ?? ''} placeholder="cualquiera" autocomplete="off" spellcheck="false" maxlength="100" />
+    <span>Author</span>
+    <input name="author" list="authors" value={filters.author ?? ''} placeholder="anyone" autocomplete="off" spellcheck="false" maxlength="100" />
   </label>
   <datalist id="authors">
     {facets.authors.map((a) => <option value={a.handle}>{a.name ? `${a.name} · ${a.count}` : String(a.count)}</option>)}
@@ -34,9 +34,9 @@ const SOURCE_LABELS = { instagram: 'Instagram', linkedin: 'LinkedIn' } as const;
 
   {facets.sources.length > 1 && (
     <label class="field">
-      <span>Fuente</span>
+      <span>Source</span>
       <select name="source">
-        <option value="">Todas</option>
+        <option value="">All</option>
         {facets.sources.map((s) => <option value={s} selected={filters.source === s}>{SOURCE_LABELS[s]}</option>)}
       </select>
     </label>

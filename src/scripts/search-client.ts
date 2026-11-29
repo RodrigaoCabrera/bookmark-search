@@ -7,7 +7,7 @@ type Data = Extract<SearchResponse, { ok: true }>['data'];
 
 const DEBOUNCE_MS = { single: 250, fast: 150, full: 600 } as const;
 const TYPE_LETTER: Record<string, string> = { video: 'V', carousel: 'C', image: 'I', text: 'T' };
-const TYPE_LABEL: Record<string, string> = { video: 'video', carousel: 'carrusel', image: 'imagen', text: 'texto' };
+const TYPE_LABEL: Record<string, string> = { video: 'video', carousel: 'carousel', image: 'image', text: 'text' };
 
 const $ = <T extends Element>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 
@@ -75,18 +75,18 @@ export function initSearch(): void {
     else grid.replaceChildren(...cards);
     const searching = q !== '';
     const shown = grid.children.length;
-    title.textContent = searching ? 'Más relevantes primero' : 'Guardados más recientes';
+    title.textContent = searching ? 'Most relevant first' : 'Most recent';
     title.hidden = shown === 0;
     // Browsing with filters has no total from the API: count what is loaded, "+" while more pages exist.
     count.textContent = searching
-      ? `${shown} ${shown === 1 ? 'resultado' : 'resultados'}`
+      ? `${shown} ${shown === 1 ? 'result' : 'results'}`
       : filtered
-        ? `${shown}${data.hasMore ? '+' : ''} con estos filtros`
-        : `${total.toLocaleString('es-AR')} guardados`;
+        ? `${shown}${data.hasMore ? '+' : ''} with these filters`
+        : `${total.toLocaleString('en-US')} saved`;
     legend.hidden = !searching || shown === 0;
     semanticOff.hidden = data.semanticAvailable !== false;
     empty.hidden = shown > 0;
-    $<HTMLElement>('#empty-title').textContent = q ? `No hay resultados para «${q}»` : 'No hay guardados con estos filtros';
+    $<HTMLElement>('#empty-title').textContent = q ? `No results for “${q}”` : 'No saved posts match these filters';
     error.hidden = true;
     more.hidden = searching || !data.hasMore;
   };
@@ -171,7 +171,7 @@ export function initSearch(): void {
         window.setTimeout(() => card.remove(), 300); // reduced motion: no transitionend guarantee
       } else {
         button.disabled = false;
-        button.textContent = 'No se pudo. Reintentar';
+        button.textContent = 'Failed. Retry';
       }
     }
   });

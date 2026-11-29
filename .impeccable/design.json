@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-21T22:45:22.035Z",
-  "title": "Design System: Guardados",
+  "title": "Design System: bookmark-search",
   "extensions": {
     "colorMeta": {
       "band": {
@@ -81,7 +81,7 @@
       },
       "line-carousel": {
         "role": "secondary",
-        "displayName": "Carrusel Blue",
+        "displayName": "Carousel Blue",
         "canonical": "#2c48b4",
         "tonalRamp": [
           "oklch(15.0% 0.026 267.6)",
@@ -96,7 +96,7 @@
       },
       "line-image": {
         "role": "secondary",
-        "displayName": "Imagen Green",
+        "displayName": "Image Green",
         "canonical": "#13994a",
         "tonalRamp": [
           "oklch(15.0% 0.024 150.5)",
@@ -111,7 +111,7 @@
       },
       "line-text": {
         "role": "secondary",
-        "displayName": "Texto Purple",
+        "displayName": "Text Purple",
         "canonical": "#8b3fbf",
         "tonalRamp": [
           "oklch(15.0% 0.029 308.4)",
@@ -126,7 +126,7 @@
       },
       "origin-keyword": {
         "role": "secondary",
-        "displayName": "Palabra Celeste",
+        "displayName": "Keyword Cyan",
         "canonical": "#12a7b8",
         "tonalRamp": [
           "oklch(15.0% 0.017 207.9)",
@@ -141,7 +141,7 @@
       },
       "origin-semantic": {
         "role": "secondary",
-        "displayName": "Significado Yellow",
+        "displayName": "Meaning Yellow",
         "canonical": "#f2bd1d",
         "tonalRamp": [
           "oklch(15.0% 0.024 87.4)",
@@ -186,7 +186,7 @@
       },
       "focus": {
         "role": "tertiary",
-        "displayName": "Focus Celeste",
+        "displayName": "Focus Cyan",
         "canonical": "#12a7b8",
         "tonalRamp": [
           "oklch(15.0% 0.017 207.9)",
@@ -321,7 +321,7 @@
       },
       "brand": {
         "displayName": "Brand",
-        "purpose": "The \"Guardados\" line on the band."
+        "purpose": "The \"bookmark-search\" line on the band."
       }
     },
     "shadows": [
@@ -390,7 +390,7 @@
       "kind": "input",
       "refersTo": "search-field",
       "description": "The white search slab on the navy band: query in large bold type, count at the right.",
-      "html": "<div class=\"ds-band\"><label class=\"ds-search\"><input type=\"search\" value=\"componentes de UI para React\" aria-label=\"Buscar en tus guardados\"><output class=\"ds-count\">30 resultados</output></label></div>",
+      "html": "<div class=\"ds-band\"><label class=\"ds-search\"><input type=\"search\" value=\"React UI components\" aria-label=\"Search your saved posts\"><output class=\"ds-count\">30 results</output></label></div>",
       "css": ".ds-band{background:var(--band,#141a2e);padding:1.5rem}.ds-search{display:flex;align-items:center;gap:1rem;height:4.25rem;padding:0 1.5rem;background:var(--surface,#fff);border-radius:8px;color:var(--ink,#14161a);font-family:'Archivo Variable', 'Helvetica Neue', Arial, sans-serif}.ds-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:700 1.75rem/1.5 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;letter-spacing:-0.02em;outline:none;caret-color:#12a7b8;color:inherit}.ds-search:focus-within{box-shadow:0 0 0 3px #12a7b8}.ds-count{flex:none;font-size:.875rem;font-weight:500;color:#5b6170;white-space:nowrap}"
     },
     {
@@ -398,7 +398,7 @@
       "kind": "chip",
       "refersTo": "chip-type",
       "description": "Type filter: navy pill with a line roundel; the selected chip inverts to white.",
-      "html": "<div class=\"ds-band ds-row\"><button class=\"ds-chip ds-on\"><span class=\"ds-roundel ds-all\"></span>Todos</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#2c48b4\">C</span>Carrusel</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#13994a\">I</span>Imagen</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span>Video</button></div>",
+      "html": "<div class=\"ds-band ds-row\"><button class=\"ds-chip ds-on\"><span class=\"ds-roundel ds-all\"></span>All</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#2c48b4\">C</span>Carousel</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#13994a\">I</span>Image</button><button class=\"ds-chip\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span>Video</button></div>",
       "css": ".ds-band{background:#141a2e;padding:1rem}.ds-row{display:flex;flex-wrap:wrap;gap:.5rem}.ds-chip{display:inline-flex;align-items:center;gap:.5rem;height:2.5rem;padding:0 1rem 0 .5rem;border:0;border-radius:999px;background:#232b45;color:#fff;font:650 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,transform 100ms ease-out}.ds-chip:hover{background:color-mix(in srgb,#232b45,#fff 12%)}.ds-chip:active{transform:scale(.97)}.ds-chip:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-chip.ds-on{background:#fff;color:#141a2e}.ds-roundel{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;color:#fff;font-size:.75rem;font-weight:750;line-height:1}.ds-all{color:inherit;background:transparent;box-shadow:inset 0 0 0 3px currentColor}"
     },
     {
@@ -414,23 +414,23 @@
       "kind": "card",
       "refersTo": "card",
       "description": "Every result: thumbnail, author sign strip with type and origin roundels, three-line excerpt.",
-      "html": "<article class=\"ds-card\"><div class=\"ds-thumb\">Sin miniatura</div><div class=\"ds-sign\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span><strong>sin_bugs</strong><span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span></div><p class=\"ds-excerpt\"><mark>Componentes</mark> de <mark>React</mark> diferentes a lo que solemos ver en cualquier lado, para probar en tu próximo proyecto.</p></article>",
+      "html": "<article class=\"ds-card\"><div class=\"ds-thumb\">No thumbnail</div><div class=\"ds-sign\"><span class=\"ds-roundel\" style=\"background:#e3302f\">V</span><strong>sample_author</strong><span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span></div><p class=\"ds-excerpt\"><mark>React</mark> <mark>components</mark> unlike the ones you usually see, to try in your next project.</p></article>",
       "css": ".ds-card{width:17.5rem;display:flex;flex-direction:column;background:#fff;color:#14161a;border-radius:12px;overflow:hidden;font-family:'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;transition:transform 200ms cubic-bezier(.16,1,.3,1),box-shadow 200ms cubic-bezier(.16,1,.3,1)}.ds-card:hover,.ds-card:focus-within{transform:translateY(-2px);box-shadow:0 8px 24px -12px rgb(20 26 46 / .35)}.ds-thumb{height:13.125rem;background:#141a2e;display:grid;place-items:center;color:#aab2c8;font-size:.875rem;font-weight:600}.ds-sign{display:flex;align-items:center;gap:.625rem;padding:.75rem .875rem;border-bottom:1px solid #e1e4ea}.ds-sign strong{font-size:1rem;font-weight:750;letter-spacing:-.01em}.ds-roundel{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;color:#fff;font-size:.75rem;font-weight:750;line-height:1}.ds-origin{margin-left:auto;display:inline-flex;align-items:center}.ds-origin i{width:.95rem;height:.95rem;border-radius:50%;border:2px solid #fff;box-sizing:content-box}.ds-origin .k{background:#12a7b8}.ds-origin .s{background:#f2bd1d}.ds-origin .bar{width:.55rem;height:.3rem;background:#14161a;margin:0 -2px;border:0;border-radius:0}.ds-excerpt{margin:.75rem .875rem 1rem;font-size:.875rem;line-height:1.5;color:#3a3f4b;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.ds-excerpt mark{background:#ffe066;color:#14161a;border-radius:2px;padding:0 .1em}"
     },
     {
       "name": "Origin Legend",
       "kind": "custom",
       "refersTo": "origin-marker",
-      "description": "Signature glyph: palabra, significado, and the combination-station \"los dos\".",
-      "html": "<p class=\"ds-legend\"><span class=\"ds-origin\"><i class=\"k\"></i></span> palabra <span class=\"ds-origin\"><i class=\"s\"></i></span> significado <span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span> los dos</p>",
+      "description": "Signature glyph: keyword, meaning, and the combination-station \"both\".",
+      "html": "<p class=\"ds-legend\"><span class=\"ds-origin\"><i class=\"k\"></i></span> keyword <span class=\"ds-origin\"><i class=\"s\"></i></span> meaning <span class=\"ds-origin\"><i class=\"k\"></i><i class=\"bar\"></i><i class=\"s\"></i></span> both</p>",
       "css": ".ds-legend{display:flex;align-items:center;gap:.5rem;margin:0;padding:1rem;background:#eef0f3;font:400 .875rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;color:#5b6170}.ds-origin{display:inline-flex;align-items:center;margin-left:.5rem}.ds-origin i{width:.95rem;height:.95rem;border-radius:50%;border:2px solid #eef0f3;box-sizing:content-box}.ds-origin .k{background:#12a7b8}.ds-origin .s{background:#f2bd1d}.ds-origin .bar{width:.55rem;height:.3rem;background:#14161a;margin:0 -2px;border:0;border-radius:0}"
     },
     {
-      "name": "Ver más Button",
+      "name": "Show more Button",
       "kind": "button",
       "refersTo": "button-band",
       "description": "The one primary button: a navy pill below the grid.",
-      "html": "<button class=\"ds-btn-band\">Ver más</button>",
+      "html": "<button class=\"ds-btn-band\">Show more</button>",
       "css": ".ds-btn-band{height:3rem;padding:0 2rem;border:0;border-radius:999px;background:#141a2e;color:#fff;font:700 1rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:transform 100ms ease-out,background-color 150ms ease-out}.ds-btn-band:hover{background:#232b45}.ds-btn-band:active{transform:scale(.97)}.ds-btn-band:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-btn-band:disabled{opacity:.6;cursor:progress}"
     },
     {
@@ -438,18 +438,18 @@
       "kind": "button",
       "refersTo": "button-danger",
       "description": "Card removal confirm: navy pill holding the danger action and cancel.",
-      "html": "<div class=\"ds-confirm\"><button class=\"ds-yes\">Quitar de la app</button><button class=\"ds-no\">Cancelar</button></div>",
+      "html": "<div class=\"ds-confirm\"><button class=\"ds-yes\">Remove from app</button><button class=\"ds-no\">Cancel</button></div>",
       "css": ".ds-confirm{display:inline-flex;align-items:center;gap:.375rem;padding:.25rem;border-radius:999px;background:#141a2e}.ds-confirm button{height:2rem;padding:0 .75rem;border:0;border-radius:999px;color:#fff;font:650 .8125rem 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,transform 100ms ease-out}.ds-confirm button:active{transform:scale(.96)}.ds-confirm button:focus-visible{outline:3px solid #12a7b8;outline-offset:2px}.ds-yes{background:#c4231f}.ds-no{background:#232b45}"
     }
   ],
   "narrative": {
-    "northStar": "Señalética del subte",
-    "overview": "Finding a saved post reads like finding your way in the Buenos Aires subte: one clear sign at the top and line colours that tell you where each result came from. A night-navy sign band carries the brand line, the search field and the filters in white bold grotesk; below it, a light grey ground holds a grid of white cards that all carry the same furniture in the same place.\n\nHierarchy comes from the size and weight of one grotesk, not from boxes, borders or ornament. Colour is reserved for wayfinding: flat line colours mark media type and match origin, a yellow highlighter marks matched words, and thumbnails keep their own colour untouched. Density is calm: generous gutters on desktop, a two-up grid on phones, nothing that slows a lookup.\n\nThe system refuses the category default of a grey search bar over a uniform card grid with a blue accent, and it must never read as Instagram's own feed.",
+    "northStar": "Subway signage",
+    "overview": "Finding a saved post reads like finding your way in the Buenos Aires subway: one clear sign at the top and line colours that tell you where each result came from. A night-navy sign band carries the brand line, the search field and the filters in white bold grotesk; below it, a light grey ground holds a grid of white cards that all carry the same furniture in the same place.\n\nHierarchy comes from the size and weight of one grotesk, not from boxes, borders or ornament. Colour is reserved for wayfinding: flat line colours mark media type and match origin, a yellow highlighter marks matched words, and thumbnails keep their own colour untouched. Density is calm: generous gutters on desktop, a two-up grid on phones, nothing that slows a lookup.\n\nThe system refuses the category default of a grey search bar over a uniform card grid with a blue accent, and it must never read as Instagram's own feed.",
     "keyCharacteristics": [
       "One navy sign band across the top; everything below sits on a light grey ground.",
       "One typeface (Archivo Variable), hierarchy by size and weight only.",
       "Line roundels (flat circles with a single letter) name media type; origin roundels name how a result matched.",
-      "\"Los dos\" is a combination-station glyph: two origin roundels joined by a bar, identical in the legend and on every card.",
+      "\"Both\" is a combination-station glyph: two origin roundels joined by a bar, identical in the legend and on every card.",
       "Every card: thumbnail, author sign strip, three-line excerpt. Same order, same place."
     ],
     "rules": [
@@ -480,7 +480,7 @@
       "Do build hierarchy from Archivo size and weight steps (400 to 750) with slight negative tracking on heavy text.",
       "Do give every card the same furniture in the same order: thumbnail, sign strip, excerpt.",
       "Do mark matched words with the highlighter yellow and ink-dark text.",
-      "Do use the 3px celeste ring for every focus state."
+      "Do use the 3px cyan ring for every focus state."
     ],
     "donts": [
       "Don't tint, overlay or filter thumbnails.",

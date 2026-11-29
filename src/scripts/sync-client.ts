@@ -1,4 +1,4 @@
-// Browser-only. Drives the "Sincronizar" buttons through /api/sync.
+// Browser-only. Drives the "Sync" buttons through /api/sync.
 import type { WebRun } from '../sync/web-runner.ts';
 
 const POLL_MS = 2000;
@@ -35,40 +35,40 @@ export function initSync(): void {
     if (run.exitCode === 0 && run.login) return void start(run.source, false); // logged in: sync right away
     if (run.exitCode === 0) {
       const n = run.newCount ?? 0;
-      if (n === 0) return say(`${label}: ya estaba al día.`);
-      const reload = Object.assign(document.createElement('a'), { href: location.href, textContent: 'Ver' });
-      return say(`${label}: ${n} ${n === 1 ? 'nuevo' : 'nuevos'}.`, reload);
+      if (n === 0) return say(`${label}: already up to date.`);
+      const reload = Object.assign(document.createElement('a'), { href: location.href, textContent: 'Show' });
+      return say(`${label}: ${n} new.`, reload);
     }
     if (run.exitCode === 2) {
-      const login = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Iniciar sesión' });
+      const login = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Log in' });
       login.addEventListener('click', () => void start(run.source, true));
-      return say(`${label}: la sesión venció.`, login);
+      return say(`${label}: the session expired.`, login);
     }
-    if (run.exitCode === 3) return say('Ya hay otra sincronización corriendo (desde la terminal).');
-    const partial = run.newCount ? ` Se importaron ${run.newCount} antes del error.` : '';
-    say(`${label}: falló la sincronización${run.error ? ` (${run.error})` : ''}.${partial}`);
+    if (run.exitCode === 3) return say('Another sync is already running (from the terminal).');
+    const partial = run.newCount ? ` Imported ${run.newCount} before the error.` : '';
+    say(`${label}: sync failed${run.error ? ` (${run.error})` : ''}.${partial}`);
   }
 
   async function follow(source: string, login: boolean) {
     setBusy(source);
     say(login
-      ? `Se abrió una ventana del navegador: iniciá sesión en ${labelOf(source)}. Se cierra sola al terminar.`
-      : `Sincronizando ${labelOf(source)}…`);
+      ? `A browser window opened: log in to ${labelOf(source)}. It closes by itself when done.`
+      : `Syncing ${labelOf(source)}…`);
     try {
       const run = await waitFor(source);
       setBusy(null);
       if (run) report(run);
     } catch {
       setBusy(null);
-      say('Se perdió la conexión con el servidor.');
+      say('Lost the connection to the server.');
     }
   }
 
   async function start(source: string, login: boolean) {
     const res = await fetch(`/api/sync?source=${encodeURIComponent(source)}${login ? '&login=1' : ''}`, { method: 'POST' })
       .catch(() => null);
-    if (res?.status === 409) return say('Ya hay una sincronización en curso.');
-    if (res?.status !== 202) return say('No se pudo iniciar la sincronización.');
+    if (res?.status === 409) return say('A sync is already in progress.');
+    if (res?.status !== 202) return say('Could not start the sync.');
     await follow(source, login);
   }
 
